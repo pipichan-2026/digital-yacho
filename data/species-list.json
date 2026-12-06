@@ -1,0 +1,247 @@
+[
+  {
+    "id": "kawashinjugai",
+    "name_ja": "カワシンジュガイ",
+    "name_sci": "Margaritifera laevis",
+    "family": "カワシンジュガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "kogata-kawashinjugai",
+    "name_ja": "コガタカワシンジュガイ",
+    "name_sci": "Margaritifera togakushiensis",
+    "family": "カワシンジュガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "sasanohagai",
+    "name_ja": "ササノハガイ",
+    "name_sci": "Lanceolaria oxyrhyncha",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "kyushu-sasanohagai",
+    "name_ja": "キュウシュウササノハガイ",
+    "name_sci": "Lanceolaria kihirai",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "ishigai",
+    "name_ja": "イシガイ",
+    "name_sci": "Nodularia douglasiae",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "tateboshigai",
+    "name_ja": "タテボシガイ",
+    "name_sci": "Nodularia nipponensis",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "matsukasagai",
+    "name_ja": "マツカサガイ",
+    "name_sci": "Pronodularia japanensis",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "otoko-tateboshigai",
+    "name_ja": "オトコタテボシガイ",
+    "name_sci": "Inversiunio reinianus",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "nise-matsukasagai",
+    "name_ja": "ニセマツカサガイ",
+    "name_sci": "Inversiunio yanagawensis",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "yokohama-shijiragai",
+    "name_ja": "ヨコハマシジラガイ",
+    "name_sci": "Inversiunio jokohamensis",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "obaeboshigai",
+    "name_ja": "オバエボシガイ",
+    "name_sci": "Inversidens brandtii",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "katahagai",
+    "name_ja": "カタハガイ",
+    "name_sci": "Obovalis omiensis",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "fukure-katahagai",
+    "name_ja": "フクレカタハガイ",
+    "name_sci": "Obovalis convexum",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "tagai",
+    "name_ja": "タガイ",
+    "name_sci": "Beringiana japonica",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "kitano-tagai",
+    "name_ja": "キタノタガイ",
+    "name_sci": "Beringiana gosannensis",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "minami-tagai",
+    "name_ja": "ミナミタガイ",
+    "name_sci": "Beringiana fukuharai",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "chishima-dobugai",
+    "name_ja": "チシマドブガイ",
+    "name_sci": "Beringiana beringiana",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "numagai",
+    "name_ja": "ヌマガイ",
+    "name_sci": "Sinanodonta lauta",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "maru-dobugai",
+    "name_ja": "マルドブガイ",
+    "name_sci": "Sinanodonta calipygos",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "ogura-numagai",
+    "name_ja": "オグラヌマガイ",
+    "name_sci": "Sinanodonta tumens",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "hira-numagai",
+    "name_ja": "ヒラヌマガイ",
+    "name_sci": "Sinanodonta plana",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "kyushu-numagai",
+    "name_ja": "キュウシュウヌマガイ",
+    "name_sci": "Sinanodonta kyushuensis",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "dobugai",
+    "name_ja": "ドブガイ",
+    "name_sci": "Sinanodonta woodiana",
+    "family": "イシガイ科",
+    "origin": "外来"
+  },
+  {
+    "id": "mimi-dobugai",
+    "name_ja": "ミミドブガイ",
+    "name_sci": "Sinanodonta pacifica",
+    "family": "イシガイ科",
+    "origin": "外来"
+  },
+  {
+    "id": "fune-dobugai",
+    "name_ja": "フネドブガイ",
+    "name_sci": "Anemina arcaeformis",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "kata-dobugai",
+    "name_ja": "カタドブガイ",
+    "name_sci": "Buldowskia iwakawai",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "yahazu-numagai",
+    "name_ja": "ヤハズヌマガイ",
+    "name_sci": "Buldowskia shadini",
+    "family": "イシガイ科",
+    "origin": "不明"
+  },
+  {
+    "id": "higashi-tabune-dobugai",
+    "name_ja": "ヒガシタブネドブガイ",
+    "name_sci": "Buldowskia kamiyai",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "karasugai",
+    "name_ja": "カラスガイ",
+    "name_sci": "Cristaria plicata",
+    "family": "イシガイ科",
+    "origin": "在来（移入あり）"
+  },
+  {
+    "id": "menkarasugai",
+    "name_ja": "メンカラスガイ",
+    "name_sci": "Cristaria clessini",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "dobugai-modoki",
+    "name_ja": "ドブガイモドキ",
+    "name_sci": "Pletholophus reinianus",
+    "family": "イシガイ科",
+    "origin": "在来"
+  },
+  {
+    "id": "ikechogai",
+    "name_ja": "イケチョウガイ",
+    "name_sci": "Sinohyriopsis schlegelii",
+    "family": "イシガイ科",
+    "origin": "在来（移入あり）"
+  },
+  {
+    "id": "hire-ikechogai",
+    "name_ja": "ヒレイケチョウガイ",
+    "name_sci": "Sinohyriopsis cumingii",
+    "family": "イシガイ科",
+    "origin": "外来"
+  },
+  {
+    "id": "dobugai-rui",
+    "name_ja": "ドブガイ類",
+    "name_sci": "Cristariini sp.",
+    "family": "イシガイ科",
+    "origin": ""
+  },
+  {
+    "id": "shu-fumei",
+    "name_ja": "種不明",
+    "name_sci": "Unionida sp.",
+    "family": "",
+    "origin": ""
+  }
+]

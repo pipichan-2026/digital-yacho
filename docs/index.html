@@ -1,0 +1,1351 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="デジタル野帳">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>デジタル野帳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  /* ===== フィールドノート風（C案） ===== */
+  :root{
+    --bg:#efe4cf; --paper:#fffaf0; --ink:#1f2a22; --sub:#3d4a40; --label:#5b4b2f;
+    --green:#24543a; --green-d:#163826; --amber:#f2c14e; --rule:#9fb9cc; --margin:#d9644a; --shadow:#c9b893;
+    --ok:#24543a; --warn:#8a3a12; --err:#b23a2a; --edit:#7a3d00;
+    --pad:#2f4a37; --padfg:#f2c14e;
+    --font:'Zen Maru Gothic',-apple-system,BlinkMacSystemFont,"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+    --numfont:-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Hiragino Sans",sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);
+    font-weight:700;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  button{font:inherit;touch-action:manipulation;cursor:pointer;color:inherit}
+  .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+  .hidden{display:none!important}
+  .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+
+  /* 紙のページ（罫線＋赤い余白線） */
+  .page{position:relative;background:var(--paper);border:2px solid #2a3a2e;border-radius:6px 18px 18px 6px;
+    box-shadow:4px 4px 0 var(--shadow);background-image:repeating-linear-gradient(180deg,transparent 0 31px,#cfe0ec 31px 33px)}
+  .page::before{content:"";position:absolute;left:16px;top:0;bottom:0;width:2px;background:var(--margin)}
+
+  /* ===== 測定画面・修正画面 ===== */
+  #measure,#edit{display:flex;flex-direction:column;gap:8px;height:100vh;height:100dvh;
+    padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 10px)}
+  .topbar{display:flex;align-items:center;gap:8px;font-size:15px}
+  #measure .topbar{background:var(--green);color:var(--paper);border-radius:16px;padding:6px 6px 6px 14px}
+  #count{flex:0 0 auto}
+  #sync{flex:1;text-align:center;padding:5px 8px;border-radius:10px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    background:var(--paper);color:var(--sub)}
+  #sync.ok{color:var(--ok)} #sync.warn{color:var(--warn)} #sync.err{color:#fff;background:var(--err)} #sync.off{color:#6b6b6b}
+  #gear{flex:0 0 auto;width:46px;height:44px;border:2px solid var(--paper);background:transparent;color:var(--paper);border-radius:12px;
+    display:flex;align-items:center;justify-content:center;padding:0}
+  .card{padding:8px 12px 10px 30px}
+  #meta,#eInfo{font-size:13px;font-weight:500;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:20px}
+  .noRow{display:flex;align-items:baseline;gap:6px;line-height:1;margin-top:2px}
+  .noRow .lab{font-size:min(7vw,4.5vh)}
+  #no,#eNo{font-family:var(--numfont);font-size:min(24vw,13vh);font-weight:800;letter-spacing:-0.02em}
+  body.multi #no{font-size:min(20vw,10vh)}
+
+  /* 項目の並び（殻長→殻高→…） */
+  .steps{display:flex;gap:6px;margin-top:6px}
+  .steps button{flex:1;min-width:0;border:2px solid var(--green);border-radius:10px;background:var(--paper);color:var(--green);
+    padding:4px 2px;font-size:15px;line-height:1.2}
+  .steps button .sv{display:block;font-family:var(--numfont);font-size:15px;font-weight:700}
+  .steps button.done{background:#e2eee5}
+  .steps button.done::after{content:" ✓"}
+  .steps button.now{background:var(--green);color:var(--paper);border-color:var(--green)}
+  .steps button.miss{color:#8a7a5a;border-color:#8a7a5a;border-style:dashed}
+
+  .valRow{display:flex;align-items:baseline;justify-content:center;gap:10px;line-height:1;
+    background:var(--ink);color:var(--paper);border-radius:18px;padding:8px 6px 12px}
+  .valRow .vlab{font-size:min(7vw,4.2vh);color:var(--amber)}
+  #val,#eVal{font-family:var(--numfont);font-size:min(19vw,10.5vh);font-weight:800;letter-spacing:-0.02em}
+  .valRow .unit{font-size:min(7vw,4.2vh)}
+
+  .pad{position:relative;flex:1 1 auto;min-height:20vh;border-radius:18px;background-color:var(--pad);color:var(--padfg);
+    touch-action:none;overflow:hidden;border:3px dashed var(--padfg)}
+  .ruler{position:absolute;left:0;right:0;bottom:0;height:44%;
+    background-image:repeating-linear-gradient(90deg,var(--padfg) 0 4px,transparent 4px 100px),repeating-linear-gradient(90deg,var(--padfg) 0 2px,transparent 2px 10px);
+    background-size:100px 100%,10px 42%;background-repeat:repeat-x;background-position:0 bottom,0 bottom;opacity:.9}
+  .padTxt{position:absolute;left:0;right:0;top:12px;display:flex;justify-content:space-between;padding:0 16px;font-size:min(6.5vw,26px)}
+  .mode{position:absolute;left:0;right:0;top:40%;transform:translateY(-50%);text-align:center;font-size:min(5.2vw,20px);color:var(--paper)}
+  .pad.active{border-style:solid;border-color:var(--paper)}
+
+  #lastLine{font-size:14px;font-weight:500;text-align:center;color:var(--sub);min-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bottom{display:flex;gap:10px;align-items:stretch;padding:2px 4px 6px 0}
+  #undo{flex:0 0 27%;border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:16px;font-size:16px;padding:6px;
+    box-shadow:3px 3px 0 var(--shadow)}
+  #undo.armed{background:var(--err);color:#fff;border-color:var(--err)}
+  #undo.back{background:var(--amber)}
+  #undo:disabled{opacity:.4}
+  #ok{flex:1;min-height:min(15vh,104px);border:2px solid var(--green-d);border-radius:18px;background:var(--green);color:var(--paper);
+    font-weight:900;box-shadow:4px 4px 0 var(--green-d);line-height:1.1}
+  #ok .main{display:block;font-size:min(12vw,46px);letter-spacing:.14em}
+  #ok .sub{display:block;font-size:min(4.6vw,17px);margin-top:3px;color:var(--amber)}
+  #ok:active,#eSave:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--green-d)}
+
+  /* 修正画面 */
+  #edit .topbar h1{flex:1;font-size:24px;margin:0;color:var(--edit)}
+  #eBack{flex:0 0 auto;height:44px;padding:0 14px;border:2px solid var(--ink);background:var(--paper);border-radius:12px;font-size:17px;box-shadow:3px 3px 0 var(--shadow)}
+  #edit .valRow{background:var(--edit)}
+  #edit .steps button{border-color:var(--edit);color:var(--edit)}
+  #edit .steps button.now{background:var(--edit);color:var(--paper)}
+  #eNo{font-size:min(18vw,9vh)}
+  #eOrig{font-size:16px;text-align:center;min-height:22px}
+  #eDel{flex:0 0 27%;border:2px solid var(--err);background:var(--paper);color:var(--err);border-radius:16px;font-size:16px;padding:6px}
+  #eSave{flex:1;min-height:min(14vh,96px);border:2px solid #3a1d00;border-radius:18px;background:var(--edit);color:var(--paper);
+    font-size:min(8.5vw,34px);font-weight:900;box-shadow:4px 4px 0 #3a1d00}
+  #eSave:disabled{opacity:.4}
+
+  /* ===== 確認表示 ===== */
+  #flash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:rgba(36,84,58,.97);color:var(--paper);text-align:center;z-index:50;pointer-events:none;opacity:0;transition:opacity .12s;padding:20px}
+  #flash.show{opacity:1}
+  #flash.undo{background:rgba(178,58,42,.97)}
+  #flash.step{background:rgba(31,42,34,.94)}
+  #flash .l1{font-size:min(13vw,60px);font-weight:900;line-height:1.15}
+  #flash .l2{font-family:var(--numfont);font-size:min(15vw,72px);font-weight:800;line-height:1.15;white-space:pre-line}
+  #flash.many .l2{font-family:var(--font);font-size:min(9.5vw,44px);line-height:1.35}
+  #flash .l3{font-size:min(7.5vw,34px);margin-top:10px;color:var(--amber)}
+
+  /* ===== フォーム画面（共通事項・設定・結果・一覧） ===== */
+  .form{min-height:100dvh;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 30px);
+    font-size:19px;-webkit-user-select:text;user-select:text}
+  .form .head{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+  .form h1{flex:1;font-size:26px;font-weight:900;margin:0;color:var(--green)}
+  .form .head button{flex:0 0 auto;width:48px;height:46px;border:2px solid var(--ink);background:var(--paper);border-radius:12px;
+    display:flex;align-items:center;justify-content:center;padding:0;box-shadow:3px 3px 0 var(--shadow)}
+  .form h2{font-size:19px;font-weight:900;margin:24px 0 6px;color:var(--green)}
+  .form label{display:block;margin:12px 0 2px;font-size:14px;color:var(--label)}
+  .form input,.form select,.form textarea{width:100%;font:inherit;font-size:20px;font-weight:700;padding:8px 2px;
+    border:none;border-bottom:2px solid var(--rule);border-radius:0;background:transparent;color:var(--ink)}
+  .form select{border:2px solid var(--rule);border-radius:10px;padding:8px 10px;background:var(--paper)}
+  .form input:focus,.form textarea:focus{outline:none;border-bottom-color:var(--green)}
+  .form textarea{min-height:4.5em;resize:vertical;line-height:1.4}
+  .form .opt{font-size:14px;font-weight:500;color:var(--label)}
+  .form .row{display:flex;gap:10px}
+  .form .row input{flex:1 1 auto;min-width:0}
+  .form .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0;padding:13px;font-size:19px;border-radius:14px;
+    border:2px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:3px 3px 0 var(--shadow)}
+  .form .btn.primary{background:var(--green);border-color:var(--green-d);color:var(--paper);font-size:23px;font-weight:900;padding:16px;box-shadow:4px 4px 0 var(--green-d)}
+  .form .btn.dark{background:var(--green);border-color:var(--green-d);color:var(--paper);box-shadow:3px 3px 0 var(--green-d)}
+  .form #pwToggle{flex:0 0 auto;width:auto;padding:0 14px;margin:0}
+  .form .note{font-size:15px;font-weight:500;color:var(--sub);line-height:1.5}
+  .form .sheet{padding:12px 14px 14px 32px;margin-bottom:6px}
+  .msg{font-size:17px;min-height:22px;margin-top:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chips button{font-size:15px;padding:5px 12px;border:2px solid var(--green);border-radius:8px;background:transparent;color:var(--green)}
+  .chips button.on{background:var(--green);color:var(--paper)}
+  /* 測定項目の選択 */
+  .itemSel{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .itemSel button{padding:9px 14px;border:2px dashed #8a7a5a;border-radius:10px;background:transparent;color:var(--label);font-size:17px}
+  .itemSel button.on{border:2px solid var(--green);background:var(--green);color:var(--paper)}
+  .itemSel button.on::before{content:"✓ "}
+  .itemSel .u{font-size:13px;font-weight:500}
+  /* アプリ名 */
+  .brand{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+  .brand img{width:52px;height:52px;border-radius:12px;border:2px solid var(--ink)}
+  .brand .k{font-size:12px;font-weight:500;letter-spacing:.2em;color:var(--label)}
+  .brand .t{font-size:26px;font-weight:900;color:var(--green);line-height:1.1;white-space:nowrap}
+  .brand > div:nth-child(2){min-width:0}
+  .brand .v{font-size:12px;font-weight:500;color:var(--label)}
+  .brand button{margin-left:auto}
+  .about{display:flex;align-items:center;gap:10px;margin-top:30px;padding-top:12px;border-top:2px dashed var(--shadow)}
+  .about img{width:40px;height:40px;border-radius:9px;border:2px solid var(--ink)}
+  #resumeBox{margin-top:18px;padding:12px 14px 6px;border:2px solid var(--ink);border-radius:14px;background:var(--paper);box-shadow:4px 4px 0 var(--shadow)}
+  #resumeBox .big{font-size:18px}
+
+  /* ===== 結果チェック ===== */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+  .stat{border:2px solid var(--ink);border-radius:10px;padding:6px 8px;text-align:center;background:var(--paper)}
+  .stat .k{font-size:14px;color:var(--label)}
+  .stat .v{font-family:var(--numfont);font-size:24px;font-weight:800}
+  .stat .u{font-size:13px}
+  #histWrap{border:2px solid var(--ink);border-radius:12px;padding:6px 4px 2px;margin-top:10px;background:var(--paper);touch-action:manipulation}
+  #hist{display:block;width:100%;height:auto}
+  #hist .bar{fill:var(--green)}
+  #hist .bar.sel{fill:#c0571f}
+  #hist .hit{fill:transparent}
+  #hist text{font-family:var(--font);font-weight:700;fill:var(--ink)}
+  #hist .axis{stroke:var(--ink);stroke-width:2}
+  #hist .grid{stroke:#d8cdb4;stroke-width:1}
+  #binInfo{font-size:18px;line-height:1.7;min-height:52px;margin:8px 0;padding:8px 10px;border-left:5px solid #c0571f;background:var(--paper);border-radius:0 10px 10px 0}
+  .rtable{width:100%;border-collapse:collapse;font-size:17px;margin-top:8px;background:var(--paper)}
+  .rtable th,.rtable td{border-bottom:1px solid var(--shadow);padding:6px;text-align:right}
+  .rtable th:first-child,.rtable td:first-child{text-align:left}
+  details summary{font-size:18px;margin-top:16px;cursor:pointer;color:var(--green)}
+  #checkList{padding-left:0;list-style:none}
+  #checkList li{margin:6px 0;font-size:18px}
+  #checkList .why{font-size:15px;font-weight:500;color:var(--sub)}
+  #checkList button,#binInfo button{font:inherit;font-size:17px;border:2px solid var(--ink);border-radius:8px;background:var(--paper);color:var(--ink);padding:4px 8px;margin:2px}
+  #checkList button{width:100%;text-align:left;padding:8px}
+
+  /* ===== 記録一覧 ===== */
+  #recList{list-style:none;margin:10px 0 0;padding:0}
+  #recList button{display:flex;width:100%;align-items:center;gap:10px;margin:0 0 8px;padding:10px 12px;
+    border:2px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);font-size:21px;text-align:left;box-shadow:3px 3px 0 var(--shadow)}
+  #recList .no{flex:0 0 3.6em;white-space:nowrap}
+  #recList .vals{flex:1;font-size:18px;font-weight:900;line-height:1.35}
+  #recList .tags{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+  #recList .tag{font-size:13px;padding:2px 7px;border-radius:6px;border:2px solid currentColor;white-space:nowrap}
+  #recList .tag.unsent{color:var(--warn)} #recList .tag.sent{color:var(--ok)} #recList .tag.edited{color:var(--edit)}
+
+  /* 表示切り替えボタン */
+  #themeBtn{flex:0 0 auto;width:46px;height:44px;border:2px solid var(--paper);background:transparent;color:var(--paper);border-radius:12px;
+    display:flex;align-items:center;justify-content:center;padding:0}
+  .themeToggle{display:flex;align-items:center;justify-content:center;width:48px;height:46px;padding:0;flex:0 0 auto;border:2px solid var(--ink);background:var(--paper);
+    border-radius:12px;font-size:15px;box-shadow:3px 3px 0 var(--shadow)}
+  .seg{display:flex;gap:6px;margin-top:6px}
+  .seg button{flex:1;padding:12px 6px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);font-size:17px;box-shadow:3px 3px 0 var(--shadow)}
+  .seg button[aria-pressed="true"],.themeToggle[aria-pressed="true"]{background:var(--green);color:var(--paper);border-color:var(--green)}
+
+  /* ===== くっきり表示（屋外・直射日光向け） ===== */
+  body.clear{
+    --bg:#ffffff; --paper:#ffffff; --ink:#000000; --sub:#000000; --label:#000000;
+    --green:#0b4a2a; --green-d:#000000; --amber:#ffe600; --rule:#000000; --shadow:#000000;
+    --ok:#0b4a2a; --warn:#7a2500; --err:#b00000; --pad:#000000; --padfg:#ffe600;
+    --font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
+    font-weight:800;
+  }
+  body.clear .page{background-image:none;border:3px solid #000;border-radius:14px}
+  body.clear .page::before{display:none}
+  body.clear .card{padding:8px 12px 10px}
+  body.clear .form .sheet{padding:12px 14px 14px}
+  body.clear #measure .topbar{background:#000;color:#fff}
+  body.clear #sync{background:#fff;color:#000;border:2px solid #fff;font-size:15px;font-weight:800}
+  body.clear #sync.ok{color:#0b4a2a} body.clear #sync.warn{background:#ffe600;color:#000} body.clear #sync.err{background:#b00000;color:#fff}
+  body.clear #gear,body.clear #themeBtn{border-color:#fff;color:#fff}
+  body.clear #themeBtn,body.clear .themeToggle[aria-pressed="true"]{background:#ffe600;color:#000;border-color:#000}
+  body.clear #themeBtn{border-color:#ffe600}
+  body.clear #meta,body.clear #eInfo{font-size:15px;font-weight:800;color:#000}
+  body.clear #lastLine{font-size:16px;font-weight:800;color:#000}
+  body.clear .steps button{border-width:3px;font-size:16px}
+  body.clear .steps button.done{background:#fff;color:#0b4a2a;border-color:#0b4a2a}
+  body.clear .steps button.now{background:#000;color:#ffe600;border-color:#000}
+  body.clear .valRow{background:#000;color:#fff}
+  body.clear .pad{border:4px solid #000;outline:3px solid #ffe600;outline-offset:-10px}
+  body.clear .pad.active{outline-color:#fff}
+  body.clear .mode{color:#fff;font-weight:800}
+  body.clear #undo{border-width:3px;font-size:17px;font-weight:800}
+  body.clear #ok{border:none;box-shadow:0 5px 0 #000}
+  body.clear .form label{font-size:15px;font-weight:800}
+  body.clear .form input,body.clear .form textarea{border-bottom-width:3px;font-weight:800}
+  body.clear .form .note,body.clear .msg,body.clear #checkList .why{font-weight:800;color:#000}
+  body.clear .form .btn,body.clear .themeToggle,body.clear .seg button,body.clear #recList button,body.clear #resumeBox{border-width:3px}
+  body.clear .chips button{border-width:3px}
+  body.clear .itemSel button{border:3px dashed #000;color:#000}
+  body.clear .itemSel button.on{border:3px solid #0b4a2a}
+  body.clear .stat,body.clear #histWrap{border-width:3px}
+  body.clear #hist .bar{fill:#000} body.clear #hist .bar.sel{fill:#c04000}
+  body.clear .brand .k,body.clear .brand .v{color:#000;font-weight:800}
+
+  /* iOS用ハプティクスのスイッチ（画面外） */
+  #hapWrap{position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0}
+</style>
+</head>
+<body>
+
+<!-- ================= 測定画面 ================= -->
+<main id="measure" class="hidden">
+  <div class="topbar">
+    <div id="count" class="num">記録 0件</div>
+    <div id="sync" class="off">送信先未設定</div>
+    <button id="themeBtn" aria-label="くっきり表示の切り替え" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"></path></svg></button>
+    <button id="gear" aria-label="設定"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"></path><circle cx="15" cy="6" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg></button>
+  </div>
+  <div class="page card">
+    <div id="meta">—</div>
+    <div class="noRow"><span class="lab">No.</span><span id="no" class="num">1</span></div>
+    <div id="steps" class="steps"></div>
+  </div>
+  <div class="valRow"><span id="valLab" class="vlab">殻長</span><span id="val" class="num">50.00</span><span id="unit" class="unit">mm</span></div>
+
+  <div id="pad" class="pad" aria-label="こすって値を変更">
+    <div id="ruler" class="ruler"></div>
+    <div class="padTxt"><span>← 減</span><span>増 →</span></div>
+    <div id="mode" class="mode">指で左右になぞる</div>
+  </div>
+
+  <div id="lastLine"></div>
+  <div class="bottom">
+    <button id="undo" disabled>直前を<br>取消</button>
+    <button id="ok"><span class="main">決定</span><span class="sub" id="okSub"></span></button>
+  </div>
+</main>
+
+<!-- ================= 共通事項画面（起動時） ================= -->
+<section id="start" class="form hidden">
+  <div class="brand"><img src="icons/icon-192.png" alt=""><div><div class="k">FIELD NOTE</div><div class="t">デジタル野帳</div><div class="v appVer"></div></div>
+    <button id="themeBtn2" class="themeToggle" aria-label="くっきり表示（屋外向け）の切り替え" aria-pressed="false" style="margin-left:auto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"></path></svg></button>
+    <div class="head" style="margin:0"><button id="startGear" aria-label="設定"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"></path><circle cx="15" cy="6" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg></button></div></div>
+  <div class="page sheet">
+  <div class="head" style="margin:0"><h1>今日の調査</h1></div>
+
+  <label for="cDate">調査日</label>
+  <input id="cDate" type="date">
+
+  <label for="cSite">調査地（場所の名前）</label>
+  <input id="cSite" type="text" autocomplete="off" enterkeyhint="next">
+  <div class="chips" data-field="site" data-input="cSite"></div>
+
+  <label for="cSpecies">種名</label>
+  <input id="cSpecies" type="text" autocomplete="off" enterkeyhint="next">
+  <div class="chips" data-field="species" data-input="cSpecies"></div>
+
+  <label for="cMeasurer">測定者名</label>
+  <input id="cMeasurer" type="text" autocomplete="off" enterkeyhint="next">
+  <div class="chips" data-field="measurer" data-input="cMeasurer"></div>
+
+  <label for="cOperator">入力者名（スマホを操作する人）</label>
+  <input id="cOperator" type="text" autocomplete="off" enterkeyhint="done">
+  <div class="chips" data-field="operator" data-input="cOperator"></div>
+
+  <label for="cNote">備考 <span class="opt">（任意・自由記述）</span></label>
+  <textarea id="cNote" placeholder="天候、水温、採集方法、気づいたことなど"></textarea>
+
+  <label>今回の測定項目（入力する順番）</label>
+  <div id="itemSel" class="itemSel"></div>
+  </div>
+
+  <div id="startMsg" class="msg"></div>
+
+  <div id="resumeBox" class="hidden">
+    <div class="big" id="resumeInfo"></div>
+    <button id="resumeBtn" class="btn primary">続きから測定</button>
+    <button id="newBtn" class="btn">新しい調査として開始（No.1から）</button>
+    <button id="resultsBtn2" class="btn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"></path><path d="M7 16v-5M12 16V6M17 16v-8"></path></svg>結果チェック（ヒストグラム）</button>
+    <button id="listBtn2" class="btn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg>記録の確認・修正</button>
+  </div>
+  <button id="beginBtn" class="btn primary">測定開始</button>
+
+  <p id="startSend" class="note"></p>
+</section>
+
+<!-- ================= 設定画面 ================= -->
+<section id="settings" class="form hidden">
+  <div class="head"><h1>設定</h1></div>
+  <button id="resultsBtn" class="btn dark"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"></path><path d="M7 16v-5M12 16V6M17 16v-8"></path></svg>結果チェック（ヒストグラム）</button>
+  <button id="listBtn" class="btn dark"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg>記録の確認・修正</button>
+
+  <label for="sUrl">送信先（Apps Script WebアプリのURL）</label>
+  <input id="sUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+  <label for="sKey">合言葉</label>
+  <div class="row">
+    <input id="sKey" type="password" autocomplete="off">
+    <button id="pwToggle" class="btn" type="button">表示</button>
+  </div>
+  <button id="testBtn" class="btn">接続テスト</button>
+
+  <label for="sNext">次の個体番号</label>
+  <input id="sNext" type="number" inputmode="numeric" min="1" step="1">
+
+  <label>表示</label>
+  <div class="seg" id="themeSeg">
+    <button type="button" data-theme="normal" aria-pressed="true">ふだん</button>
+    <button type="button" data-theme="clear" aria-pressed="false">くっきり（屋外向け）</button>
+  </div>
+
+  <label for="sSens">こすり感度（速いときの伸び）</label>
+  <select id="sSens">
+    <option value="0.6">控えめ</option>
+    <option value="1">標準</option>
+    <option value="1.7">大きめ</option>
+  </select>
+
+  <button id="saveBtn" class="btn dark">保存して戻る</button>
+  <div id="setMsg" class="msg"></div>
+
+  <h2>共通事項</h2>
+  <div id="commonNow" class="note"></div>
+  <button id="commonBtn" class="btn">調査地・種名・測定者・測定項目などを変更</button>
+
+  <h2>送信・データ</h2>
+  <button id="sendBtn" class="btn">未送信分を今すぐ送信</button>
+  <div id="pending" class="note"></div>
+  <button id="csvBtn" class="btn">CSVで書き出し（端末内の全記録）</button>
+  <p class="note">記録はこの端末に保存され、送信できなかった分は電波が戻ったときに自動で送ります。</p>
+  <div class="about"><img src="icons/icon-192.png" alt=""><div><b>デジタル野帳</b><div class="note appVer"></div></div></div>
+</section>
+
+<!-- ================= 結果チェック画面 ================= -->
+<section id="results" class="form hidden">
+  <div class="head"><h1>結果チェック</h1><button id="resBack" aria-label="戻る">✕</button></div>
+  <div id="resTitle" class="note"></div>
+  <div class="row" style="margin-top:10px">
+    <div style="flex:1"><label for="resItem" style="margin-top:0">項目</label><select id="resItem"></select></div>
+    <div style="flex:1"><label for="resSpecies" style="margin-top:0">種</label><select id="resSpecies"></select></div>
+  </div>
+  <label for="resBin" id="resBinLab">階級幅</label>
+  <select id="resBin">
+    <option value="auto">自動</option><option value="0.5">0.5</option><option value="1">1</option>
+    <option value="2">2</option><option value="5">5</option><option value="10">10</option>
+  </select>
+  <div id="resEmpty" class="msg hidden">まだ記録がありません</div>
+  <div id="resBody">
+    <div class="stats" id="stats"></div>
+    <div id="histWrap"><svg id="hist" role="img" aria-label="ヒストグラム"></svg></div>
+    <div id="binInfo">棒をタップすると、その階級の個体番号が出ます</div>
+    <h2>要確認</h2>
+    <ul id="checkList"></ul>
+    <p class="note">項目をタップすると、その記録の修正画面を開きます。</p>
+    <details><summary>表で見る（階級ごとの個体数）</summary><table class="rtable" id="binTable"></table></details>
+  </div>
+</section>
+
+<!-- ================= 記録一覧 ================= -->
+<section id="list" class="form hidden">
+  <div class="head"><h1>記録の確認・修正</h1><button id="listBack" aria-label="戻る">✕</button></div>
+  <div id="listInfo" class="note"></div>
+  <ul id="recList"></ul>
+</section>
+
+<!-- ================= 修正画面 ================= -->
+<main id="edit" class="hidden">
+  <div class="topbar"><h1>記録の修正</h1><button id="eBack">戻る</button></div>
+  <div id="eInfo">—</div>
+  <div class="noRow"><span class="lab">No.</span><span id="eNo" class="num">1</span></div>
+  <div id="eSteps" class="steps"></div>
+  <div class="valRow"><span id="eLab" class="vlab">殻長</span><span id="eVal" class="num">50.00</span><span id="eUnit" class="unit">mm</span></div>
+  <div id="eOrig"></div>
+  <div id="ePad" class="pad" aria-label="こすって値を変更">
+    <div id="eRuler" class="ruler"></div>
+    <div class="padTxt"><span>◀ 減</span><span>増 ▶</span></div>
+    <div id="eMode" class="mode">左右にこする</div>
+  </div>
+  <div class="bottom">
+    <button id="eDel">この記録<br>を削除</button>
+    <button id="eSave">この値に修正</button>
+  </div>
+</main>
+
+<div id="flash"><div class="l1"></div><div class="l2"></div><div class="l3"></div></div>
+<label id="hapWrap"><input type="checkbox" switch id="hapSw"></label>
+
+<script>
+'use strict';
+/* ============================================================
+   設定値
+   ============================================================ */
+const APP_NAME = 'デジタル野帳';
+const APP_VERSION = '0.10（第一弾 試運転版）';
+const LS_KEY = 'shellLength.v1';          // 旧版と同じ保存場所（記録を引き継ぐ）
+const MIN_VAL = 0, MAX_VAL = 999.99;
+// 測定項目。def は最初の1個体の初期値。並び順＝入力順
+const ITEMS = [
+  {key:'length', name:'殻長', unit:'mm', def:50},
+  {key:'height', name:'殻高', unit:'mm', def:30},
+  {key:'width',  name:'殻幅', unit:'mm', def:20},
+  {key:'weight', name:'重さ', unit:'g',  def:10},
+];
+const ITEM = Object.fromEntries(ITEMS.map(i=>[i.key, i]));
+// こすり入力の感度：ゆっくり＝FINE /px（5pxで0.01）、速いほど3乗で増える
+const FINE = 0.002;
+const SPEED_REF = 0.35;     // px/ms。この速さで感度が2倍
+const MAX_GAIN = 0.25;      // 1pxあたりの上限
+const SYNC_INTERVAL = 20000;
+const BATCH = 200;
+const HISTORY_MAX = 6;      // 共通事項の候補として覚えておく数
+
+/* ============================================================
+   状態
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const pad2 = n => String(n).padStart(2, '0');
+function todayStr(){ const d=new Date(); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
+function nowStr(){ const d=new Date(); return `${d.getFullYear()}/${pad2(d.getMonth()+1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`; }
+function uuid(){
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const a = crypto.getRandomValues(new Uint8Array(16));
+  return [...a].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+const round2 = v => Math.round(v*100)/100;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function defaultState(){
+  return {
+    settings:{surveyDate:todayStr(), site:'', species:'', measurer:'', operator:'', note:'', items:['length'], theme:'normal',
+              key:'', url:'', sens:'1'},
+    history:{site:[], species:[], measurer:[], operator:[]},
+    session:uuid(), nextNo:1, records:[], pendingDeletes:[], pendingUpdates:[], authError:false, lastSync:0
+  };
+}
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(LS_KEY));
+    if (s && s.settings){
+      const d = defaultState();
+      const m = Object.assign(d, s, {
+        settings:Object.assign(d.settings, s.settings),
+        history:Object.assign(d.history, s.history || {})
+      });
+      if (!s.session) m.session = d.session;
+      if (!Array.isArray(m.pendingUpdates)) m.pendingUpdates = [];
+      if (!Array.isArray(m.settings.items) || !m.settings.items.length) m.settings.items = ['length'];
+      // 旧版（殻長だけ）の記録を新しい形に移す
+      m.records.forEach(r=>{
+        if (!r.session) r.session = m.session;
+        if (!r.values){ r.values = {length:r.length}; }
+        if (r.origLength != null && !r.origValues) r.origValues = {length:r.origLength};
+        delete r.length; delete r.origLength;
+      });
+      m.pendingUpdates.forEach(u=>{
+        if (!u.values){ u.values = {length:u.length}; if (u.origLength != null) u.origValues = {length:u.origLength}; }
+        delete u.length; delete u.origLength;
+      });
+      return m;
+    }
+  }catch(e){}
+  return defaultState();
+}
+let S = load();
+let storageOk = true;
+function save(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); storageOk = true; }
+  catch(e){ storageOk = false; }
+}
+// 現在の調査（セッション）の記録だけ
+function curRecords(){ return S.records.filter(r=>r.session===S.session); }
+function lastRecord(){ const c = curRecords(); return c[c.length-1]; }
+function activeItems(){ return ITEMS.filter(i=>S.settings.items.includes(i.key)); }
+// その項目の初期値＝直前にその項目を測った個体の値（なければ既定値）
+function prevValue(key){
+  const c = curRecords();
+  for (let i=c.length-1; i>=0; i--){ const v = c[i].values[key]; if (v != null) return v; }
+  return ITEM[key].def;
+}
+const fmtV = (key, v) => `${v.toFixed(2)}${ITEM[key].unit === 'g' ? ' g' : ''}`;
+function valsText(values, sep=' / '){
+  return ITEMS.filter(i=>values && values[i.key] != null)
+    .map(i=>`${i.name} ${values[i.key].toFixed(2)}${i.unit==='g'?'g':''}`).join(sep);
+}
+
+// 測定中の個体：どの項目まで決定したか
+let cur = {step:0, vals:{}, done:{}};
+function resetCur(){ cur = {step:0, vals:{}, done:{}}; }
+function curItem(){
+  const it = activeItems();
+  if (cur.step >= it.length) cur.step = 0;
+  return it[cur.step];
+}
+function curVal(){
+  const k = curItem().key;
+  if (cur.vals[k] == null) cur.vals[k] = prevValue(k);
+  return cur.vals[k];
+}
+let lastError = '';
+let syncing = false;
+const inFlight = new Set();
+
+/* ============================================================
+   画面切り替え
+   ============================================================ */
+let current = 'start', settingsReturn = 'measure';
+function show(name){
+  current = name;
+  ['start','measure','settings','results','list','edit'].forEach(id=>$(id).classList.toggle('hidden', id!==name));
+  window.scrollTo(0,0);
+  render();
+}
+
+/* ============================================================
+   ハプティクス（Android: vibrate / iOS 18+: switchトグル）
+   ============================================================ */
+const hapLabel = $('hapWrap');
+function haptic(pattern){
+  if (navigator.vibrate) { navigator.vibrate(pattern); return; }
+  // iOS Safariは vibrate 非対応。switch型チェックボックスの切替で軽い振動が出る（iOS 18以降）
+  try{
+    const n = Array.isArray(pattern) ? Math.ceil(pattern.length/2) : 1;
+    hapLabel.click();                                   // 1回目はタップ処理の中で同期的に
+    for (let i=1;i<n;i++) setTimeout(()=>hapLabel.click(), i*120);
+  }catch(e){}
+}
+let lastTick = 0;
+function tick(){
+  if (!navigator.vibrate) return;
+  const t = performance.now();
+  if (t - lastTick > 35){ navigator.vibrate(4); lastTick = t; }
+}
+
+/* ============================================================
+   描画
+   ============================================================ */
+function unsentCount(){ return S.records.filter(r=>!r.sent).length + S.pendingDeletes.length + S.pendingUpdates.length; }
+function paintRuler(el, v){
+  // 定規：1単位=100px、0.1=10px。指の向きに流れる
+  const off = ((v*100) % 100 + 100) % 100;
+  el.style.backgroundPosition = `${off}px bottom, ${off % 10}px bottom`;
+}
+function renderSteps(){
+  const it = activeItems();
+  document.body.classList.toggle('multi', it.length > 1);
+  $('steps').classList.toggle('hidden', it.length <= 1);
+  $('steps').innerHTML = it.map((x,i)=>{
+    const cls = i===cur.step ? 'now' : cur.done[x.key] ? 'done' : '';
+    const v = cur.done[x.key] ? cur.vals[x.key].toFixed(2) : (i===cur.step ? '入力中' : '—');
+    return `<button data-i="${i}" class="${cls}">${x.name}<span class="sv num">${v}</span></button>`;
+  }).join('');
+  const nextIdx = nextStep();
+  $('okSub').textContent = it.length <= 1 ? '' : (nextIdx < 0 ? '→ この個体を記録' : `→ 次は${it[nextIdx].name}`);
+}
+function renderValue(){
+  const item = curItem(), v = round2(curVal());
+  $('valLab').textContent = item.name;
+  $('unit').textContent = item.unit;
+  $('val').textContent = v.toFixed(2);
+  paintRuler($('ruler'), v);
+}
+function syncText(){
+  const s = S.settings, n = unsentCount();
+  if (!storageOk) return ['err', '端末に保存できません'];
+  if (S.authError) return ['err', `合言葉エラー・未送信${n}`];
+  if (!s.url || !s.key) return ['off', n ? `未送信 ${n}件（送信先未設定）` : '送信先未設定'];
+  if (syncing) return ['warn', `送信中… 未送信${n}`];
+  if (n === 0) return ['ok', '✓ 全件送信済み'];
+  return ['warn', navigator.onLine ? `未送信 ${n}件` : `圏外・未送信 ${n}件`];
+}
+function renderSync(){
+  const [cls, txt] = syncText();
+  const el = $('sync'); el.className = cls; el.textContent = txt;
+}
+function commonLine(){
+  const s = S.settings;
+  return [s.surveyDate, s.site || '調査地未設定', s.species || '種名未設定',
+    s.measurer && '測定:'+s.measurer, s.operator && '入力:'+s.operator,
+    activeItems().map(i=>i.name).join('・'),
+    s.note && '備考:' + (s.note.replace(/\s+/g,' ').length > 12 ? s.note.replace(/\s+/g,' ').slice(0,12)+'…' : s.note.replace(/\s+/g,' '))
+  ].filter(Boolean).join('｜');
+}
+function renderUndo(){
+  const u = $('undo');
+  if (u.classList.contains('armed')) return;
+  const partial = Object.keys(cur.done).length > 0 || cur.step > 0;
+  u.classList.toggle('back', partial);
+  if (partial){ u.innerHTML = '1つ<br>戻る'; u.disabled = false; }
+  else { u.innerHTML = '直前を<br>取消'; u.disabled = !lastRecord(); }
+}
+function render(){
+  const cr = curRecords();
+  $('no').textContent = S.nextNo;
+  $('count').textContent = `記録 ${cr.length}件`;
+  $('meta').textContent = commonLine();
+  const lr = lastRecord();
+  $('lastLine').textContent = lr ? `直前：No.${lr.no} → ${valsText(lr.values)}` : '';
+  renderSteps();
+  renderValue();
+  renderUndo();
+  renderSync();
+  $('pending').textContent = `未送信：${unsentCount()}件` + (lastError ? `（直近のエラー：${lastError}）` : '') +
+    (S.lastSync ? `／最終送信 ${new Date(S.lastSync).toLocaleString('ja-JP')}` : '');
+  $('commonNow').textContent = '現在：' + commonLine();
+  if (current === 'start') renderStartStatus();
+}
+$('steps').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if (!b) return;
+  cur.step = Number(b.dataset.i); disarmUndo(); render();     // 項目をタップしてやり直せる
+});
+
+/* ============================================================
+   共通事項画面
+   ============================================================ */
+const C = {surveyDate:'cDate', site:'cSite', species:'cSpecies', measurer:'cMeasurer', operator:'cOperator', note:'cNote'};
+let selItems = [];
+function commonReady(){
+  const s = S.settings;
+  return !!(s.surveyDate && s.site && s.species && s.measurer && s.operator && s.items.length);
+}
+function renderChips(){
+  document.querySelectorAll('#start .chips').forEach(box=>{
+    const field = box.dataset.field, input = $(box.dataset.input);
+    box.innerHTML = '';
+    (S.history[field] || []).forEach(v=>{
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = v;
+      if (input.value.trim() === v) b.classList.add('on');
+      b.addEventListener('click', ()=>{ input.value = v; renderChips(); });
+      box.appendChild(b);
+    });
+  });
+}
+function renderItemSel(){
+  $('itemSel').innerHTML = ITEMS.map(i=>
+    `<button type="button" data-k="${i.key}" class="${selItems.includes(i.key)?'on':''}">${i.name} <span class="u">(${i.unit})</span></button>`).join('');
+}
+$('itemSel').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if (!b) return;
+  const k = b.dataset.k;
+  selItems = selItems.includes(k) ? selItems.filter(x=>x!==k) : [...selItems, k];
+  selItems = ITEMS.map(i=>i.key).filter(x=>selItems.includes(x));   // いつも決まった順に並べる
+  renderItemSel();
+});
+function renderStartStatus(){
+  const cr = curRecords(), lr = lastRecord();
+  const has = cr.length > 0;
+  $('resumeBox').classList.toggle('hidden', !has);
+  $('beginBtn').classList.toggle('hidden', has);
+  if (has) $('resumeInfo').textContent =
+    `測定途中の記録があります：${cr.length}件（次は No.${S.nextNo}／直前 ${valsText(lr.values)}）`;
+  const [, txt] = syncText();
+  $('startSend').textContent = (!S.settings.url || !S.settings.key)
+    ? '※送信先と合言葉が未設定です（右上の歯車から）。未設定でも記録は端末に保存されます。'
+    : '送信状態：' + txt;
+}
+let startDraft = null;   // 共通事項画面で入力途中のまま⚙へ行ったときの控え
+function openStart(msg){
+  if (startDraft){
+    for (const k in C) $(C[k]).value = startDraft[k];
+    selItems = startDraft.items; startDraft = null;
+  } else {
+    for (const k in C) $(C[k]).value = S.settings[k] || '';
+    selItems = S.settings.items.slice();
+    // 測定途中でなければ、新しい調査に備えて今日の日付を入れておく
+    if (!$('cDate').value || !curRecords().length) $('cDate').value = todayStr();
+  }
+  setStartMsg(msg || '');
+  show('start');
+  renderChips();
+  renderItemSel();
+}
+function setStartMsg(t, color){ const m=$('startMsg'); m.textContent=t; m.style.color=color||'var(--err)'; }
+document.querySelectorAll('#start input[type=text]').forEach(i=>i.addEventListener('input', renderChips));
+
+function readCommon(){
+  const v = {};
+  for (const k in C) v[k] = $(C[k]).value.trim();
+  if (!(v.surveyDate && v.site && v.species && v.measurer && v.operator)){
+    setStartMsg('調査日・調査地・種名・測定者名・入力者名をすべて入れてね'); return null;
+  }
+  if (!selItems.length){ setStartMsg('測定項目を1つ以上選んでね'); return null; }
+  v.items = selItems.slice();
+  return v;
+}
+function remember(v){
+  ['site','species','measurer','operator'].forEach(f=>{
+    const list = (S.history[f] || []).filter(x=>x !== v[f]);
+    list.unshift(v[f]);
+    S.history[f] = list.slice(0, HISTORY_MAX);
+  });
+}
+function begin(v, fresh){
+  Object.assign(S.settings, v);
+  remember(v);
+  if (fresh){
+    // 新しい調査：番号と初期値をリセット。送信済みの記録は端末から整理し、未送信分は残して送る
+    S.records = S.records.filter(r=>!r.sent);
+    S.session = uuid();
+    S.nextNo = 1;
+  }
+  resetCur();
+  save();
+  show('measure');
+  requestWakeLock();
+  sync();
+}
+$('beginBtn').addEventListener('click', ()=>{ const v = readCommon(); if (v) begin(v, true); });
+$('resumeBtn').addEventListener('click', ()=>{ const v = readCommon(); if (v) begin(v, false); });
+$('newBtn').addEventListener('click', ()=>{
+  const v = readCommon(); if (!v) return;
+  if (!confirm(`いまの調査（${curRecords().length}件）を締めて、No.1 から新しい調査を始めます。\n未送信の記録は消さずに送信を続けます。よろしい？`)) return;
+  begin(v, true);
+});
+$('startGear').addEventListener('click', ()=>{
+  startDraft = {items:selItems.slice()}; for (const k in C) startDraft[k] = $(C[k]).value;
+  openSettings('start');
+});
+
+/* ============================================================
+   こすり入力（測定画面・修正画面で共用）
+   ============================================================ */
+function gain(v){
+  const k = v / (SPEED_REF / Number(S.settings.sens || 1));
+  return Math.min(MAX_GAIN, FINE * (1 + k*k*k));
+}
+function makeScrub(padEl, modeEl, get, set, onChange){
+  let drag = null;
+  padEl.addEventListener('pointerdown', e=>{
+    e.preventDefault();
+    try{ padEl.setPointerCapture(e.pointerId); }catch(_){}
+    drag = {id:e.pointerId, x:e.clientX, t:e.timeStamp, v:0};
+    padEl.classList.add('active');
+    requestWakeLock();
+  });
+  padEl.addEventListener('pointermove', e=>{
+    if (!drag || e.pointerId !== drag.id) return;
+    e.preventDefault();
+    const dx = e.clientX - drag.x;
+    const dt = Math.max(8, e.timeStamp - drag.t);
+    drag.x = e.clientX; drag.t = e.timeStamp;
+    if (dx === 0) return;
+    const inst = Math.abs(dx) / dt;           // px/ms
+    drag.v = drag.v*0.6 + inst*0.4;           // 平滑化
+    const g = gain(drag.v);
+    const before = Math.floor(round2(get()));
+    set(Math.min(MAX_VAL, Math.max(MIN_VAL, get() + dx * g)));
+    if (Math.floor(round2(get())) !== before) tick();
+    modeEl.textContent = g < 0.004 ? '微調整（0.01）' : g < 0.03 ? '中速' : '高速';
+    onChange();
+  });
+  function endDrag(e){
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    drag = null;
+    padEl.classList.remove('active');
+    set(round2(get()));                       // 表示値と内部値をそろえる
+    modeEl.textContent = '左右にこする';
+    onChange();
+  }
+  padEl.addEventListener('pointerup', endDrag);
+  padEl.addEventListener('pointercancel', endDrag);
+  padEl.addEventListener('lostpointercapture', endDrag);
+  // iOSのスクロール・ズームを確実に止める
+  padEl.addEventListener('touchmove', e=>e.preventDefault(), {passive:false});
+}
+makeScrub($('pad'), $('mode'), ()=>curVal(), v=>{ cur.vals[curItem().key] = v; }, renderValue);
+document.addEventListener('gesturestart', e=>e.preventDefault());
+
+/* ============================================================
+   決定・取消
+   ============================================================ */
+let flashTimer = 0;
+function flash(l1, l2, l3, kind, ms){
+  const f = $('flash');
+  f.querySelector('.l1').textContent = l1;
+  f.querySelector('.l2').textContent = l2;
+  f.querySelector('.l3').textContent = l3;
+  f.classList.toggle('undo', kind === 'undo');
+  f.classList.toggle('step', kind === 'step');
+  f.classList.toggle('many', String(l2).includes('\n'));
+  f.classList.add('show');
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(()=>f.classList.remove('show'), ms || 1300);
+}
+// まだ決定していない次の項目（なければ -1）
+function nextStep(){
+  const it = activeItems();
+  for (let d=1; d<=it.length; d++){
+    const i = (cur.step + d) % it.length;
+    if (!cur.done[it[i].key] && i !== cur.step) return i;
+  }
+  return -1;
+}
+let okLock = false;
+$('ok').addEventListener('click', ()=>{
+  if (okLock) return;
+  if (!commonReady()){ openStart('先に共通事項を入れてね'); return; }
+  okLock = true; setTimeout(()=>okLock=false, 600);   // 二度押し防止
+  const item = curItem();
+  cur.vals[item.key] = round2(curVal());
+  cur.done[item.key] = true;
+  disarmUndo();
+  const n = nextStep();
+  if (n >= 0){
+    // 次の項目へ
+    cur.step = n;
+    haptic(40);
+    flash(item.name, `${cur.vals[item.key].toFixed(2)} ${item.unit}`, `→ 次は ${activeItems()[n].name}`, 'step', 700);
+    render();
+    return;
+  }
+  // 全項目そろった → 1個体として記録
+  const s = S.settings, values = {};
+  activeItems().forEach(i=>{ values[i.key] = round2(cur.vals[i.key]); });
+  const rec = {id:uuid(), session:S.session, ts:nowStr(), surveyDate:s.surveyDate, site:s.site, species:s.species,
+               measurer:s.measurer, operator:s.operator, note:s.note || '', no:S.nextNo, values, sent:false};
+  S.records.push(rec);
+  S.nextNo += 1;
+  resetCur();                                          // 次の個体の初期値＝この個体の値
+  save();
+  haptic([60, 60, 60]);
+  const multi = activeItems().length > 1;
+  flash(`No.${rec.no} →`,
+        multi ? valsText(values, '\n') : `${values[activeItems()[0].key].toFixed(2)} ${activeItems()[0].unit}`,
+        '記録しました');
+  render();
+  setTimeout(sync, 250);
+});
+
+let undoTimer = 0;
+function disarmUndo(){
+  clearTimeout(undoTimer);
+  $('undo').classList.remove('armed');
+  renderUndo();
+}
+$('undo').addEventListener('click', ()=>{
+  const u = $('undo');
+  // 個体の途中なら、1つ前の項目に戻る
+  if (Object.keys(cur.done).length > 0 || cur.step > 0){
+    const it = activeItems();
+    const prev = cur.step > 0 ? cur.step - 1 : it.length - 1;
+    cur.step = prev;
+    delete cur.done[it[prev].key];
+    haptic(30);
+    render();
+    return;
+  }
+  const rec = lastRecord();
+  if (!rec) return;
+  if (!u.classList.contains('armed')){            // 1回目：確認状態へ
+    u.classList.add('armed'); u.classList.remove('back');
+    u.innerHTML = `No.${rec.no}を<br>取消？`;
+    undoTimer = setTimeout(disarmUndo, 3000);
+    return;
+  }
+  u.classList.remove('armed');
+  removeRecord(rec);
+  S.nextNo = rec.no;
+  resetCur();
+  Object.assign(cur.vals, rec.values);             // 取り消した値から入れ直せる
+  save();
+  haptic(200);
+  flash(`No.${rec.no}`, valsText(rec.values, '\n'), '記録を取り消しました', 'undo');
+  render();
+  setTimeout(sync, 250);
+});
+
+/* ============================================================
+   送信（Apps Script WebアプリへPOST）
+   ============================================================ */
+async function postJSON(url, obj){
+  const ctrl = new AbortController();
+  const tm = setTimeout(()=>ctrl.abort(), 25000);
+  try{
+    // text/plain にするとCORSのプリフライトが発生しない
+    const res = await fetch(url, {method:'POST', redirect:'follow', signal:ctrl.signal,
+      headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(obj)});
+    return await res.json();
+  } finally { clearTimeout(tm); }
+}
+async function sync(force){
+  const s = S.settings;
+  if (syncing || !s.url || !s.key) { render(); return; }
+  if (S.authError && !force) return;
+  if (!navigator.onLine && !force) { render(); return; }
+  const recs = S.records.filter(r=>!r.sent).slice(0, BATCH);
+  const dels = S.pendingDeletes.slice();
+  const ups = S.pendingUpdates.slice();
+  if (!recs.length && !dels.length && !ups.length) { render(); return; }
+  syncing = true; recs.forEach(r=>inFlight.add(r.id)); render();
+  let again = false;
+  try{
+    const j = await postJSON(s.url, {
+      key: s.key,
+      records: recs.map(({sent, session, ...r}) => r),
+      updates: ups,
+      deletes: dels
+    });
+    if (j && j.ok){
+      const ids = new Set(recs.map(r=>r.id));
+      S.records.forEach(r=>{ if (ids.has(r.id)) r.sent = true; });
+      S.pendingDeletes = S.pendingDeletes.filter(id => !dels.includes(id));
+      // 送信中にさらに修正されたもの（editedAtが違う）は残す
+      S.pendingUpdates = S.pendingUpdates.filter(u => !ups.some(x => x.id===u.id && x.editedAt===u.editedAt));
+      S.authError = false; S.lastSync = Date.now(); lastError = '';
+      again = unsentCount() > 0;
+    } else if (j && j.error === 'auth'){
+      S.authError = true; lastError = '合言葉が一致しません';
+    } else {
+      lastError = (j && j.error) || '不明な応答';
+    }
+  }catch(e){
+    lastError = e.name === 'AbortError' ? 'タイムアウト' : '通信できません';
+  }finally{
+    recs.forEach(r=>inFlight.delete(r.id));
+    syncing = false; save(); render();
+  }
+  if (again) setTimeout(sync, 300);
+}
+window.addEventListener('online', ()=>sync());
+window.addEventListener('offline', render);
+setInterval(()=>sync(), SYNC_INTERVAL);
+
+/* ============================================================
+   設定画面
+   ============================================================ */
+const F = {key:'sKey', url:'sUrl', sens:'sSens'};
+function openSettings(from){
+  settingsReturn = from || current;
+  for (const k in F) $(F[k]).value = S.settings[k] || '';
+  $('sNext').value = S.nextNo;
+  setMsg('');
+  show('settings');
+}
+function readSettings(){
+  const ns = {};
+  for (const k in F) ns[k] = $(F[k]).value.trim();
+  if (ns.key !== S.settings.key || ns.url !== S.settings.url) S.authError = false;
+  Object.assign(S.settings, ns);
+  const n = parseInt($('sNext').value, 10);
+  if (n >= 1) S.nextNo = n;
+  save();
+}
+$('gear').addEventListener('click', ()=>openSettings('measure'));
+$('saveBtn').addEventListener('click', ()=>{
+  readSettings();
+  if (settingsReturn === 'start' || !commonReady()) openStart();
+  else show('measure');
+  sync();
+});
+$('commonBtn').addEventListener('click', ()=>{ readSettings(); openStart(); });
+$('pwToggle').addEventListener('click', ()=>{
+  const k = $('sKey'); const showPw = k.type === 'password';
+  k.type = showPw ? 'text' : 'password'; $('pwToggle').textContent = showPw ? '隠す' : '表示';
+});
+function setMsg(t, color){ const m=$('setMsg'); m.textContent=t; m.style.color=color||'#000'; }
+$('testBtn').addEventListener('click', async ()=>{
+  readSettings();
+  const s = S.settings;
+  if (!s.url || !s.key){ setMsg('送信先URLと合言葉を入れてね', 'var(--err)'); return; }
+  setMsg('テスト中…');
+  try{
+    const j = await postJSON(s.url, {key:s.key, records:[], updates:[], deletes:[]});
+    if (j.ok){ S.authError=false; save(); setMsg('✓ 接続OK・合言葉一致', 'var(--ok)'); }
+    else if (j.error==='auth') setMsg('✗ 合言葉が一致しません', 'var(--err)');
+    else setMsg('✗ エラー：'+(j.error||'不明'), 'var(--err)');
+  }catch(e){ setMsg('✗ 通信できません（URL・公開設定・電波を確認）', 'var(--err)'); }
+  render();
+});
+$('sendBtn').addEventListener('click', async ()=>{
+  readSettings();
+  setMsg('送信中…');
+  await sync(true);
+  setMsg(unsentCount() ? `未送信が${unsentCount()}件残っています：${lastError||''}` : '✓ 全件送信済み',
+         unsentCount() ? 'var(--err)' : 'var(--ok)');
+});
+$('csvBtn').addEventListener('click', async ()=>{
+  const head = ['日時','調査日','調査地','種名','測定者名','入力者名','備考','個体番号',
+                ...ITEMS.map(i=>i.name+i.unit),'修正前の値','修正日時','記録ID','送信済み'];
+  const q = v => { const t = String(v ?? ''); return /[",\n]/.test(t) ? `"${t.replace(/"/g,'""')}"` : t; };
+  const lines = [head.join(',')].concat(S.records.map(r =>
+    [r.ts, r.surveyDate, r.site, r.species, r.measurer, r.operator || '', r.note || '', r.no,
+     ...ITEMS.map(i=> r.values[i.key] != null ? r.values[i.key].toFixed(2) : ''),
+     r.origValues ? valsText(r.origValues, ' ') : '', r.editedAt || '', r.id, r.sent?'済':'未'].map(q).join(',')));
+  const name = `デジタル野帳_${S.settings.surveyDate || todayStr()}.csv`;
+  const blob = new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv'});
+  const file = new File([blob], name, {type:'text/csv'});
+  if (navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file], title:name}); return; }catch(e){ if (e.name==='AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+});
+
+/* ============================================================
+   結果チェック（ヒストグラム）
+   ============================================================ */
+let resultsReturn = 'start', selBin = -1;
+function fillSelect(sel, opts, allLabel){
+  const prev = sel.value;
+  sel.innerHTML = '';
+  if (allLabel && opts.length > 1) sel.add(new Option(allLabel, ''));
+  opts.forEach(([v,t])=>sel.add(new Option(t, v)));
+  if ([...sel.options].some(o=>o.value===prev)) sel.value = prev;
+  sel.disabled = sel.options.length <= 1;
+}
+function openResults(from){
+  resultsReturn = from || current;
+  const cr = curRecords();
+  const items = ITEMS.filter(i=>cr.some(r=>r.values[i.key] != null));
+  fillSelect($('resItem'), (items.length ? items : activeItems()).map(i=>[i.key, `${i.name}（${i.unit}）`]));
+  fillSelect($('resSpecies'), [...new Set(cr.map(r=>r.species))].map(x=>[x,x]), 'すべて');
+  show('results');
+  drawResults();
+}
+$('resultsBtn').addEventListener('click', ()=>{ readSettings(); openResults('settings'); });
+$('resultsBtn2').addEventListener('click', ()=>openResults('start'));
+$('resBack').addEventListener('click', ()=>{ if (resultsReturn === 'settings') openSettings(settingsReturn); else openStart(); });
+$('resItem').addEventListener('change', ()=>{ selBin=-1; $('resBin').value='auto'; drawResults(); });
+$('resSpecies').addEventListener('change', ()=>{ selBin=-1; drawResults(); });
+$('resBin').addEventListener('change', ()=>{ selBin=-1; drawResults(); });
+window.addEventListener('resize', ()=>{ if (current==='results') drawResults(); });
+
+function quantile(sorted, q){
+  const pos = (sorted.length-1)*q, lo = Math.floor(pos), hi = Math.ceil(pos);
+  return sorted[lo] + (sorted[hi]-sorted[lo])*(pos-lo);
+}
+function niceWidth(w){   // きりのいい幅のうち、対数で最も近いもの
+  const cs = [0.5,1,2,5,10,20,50,100];
+  return cs.reduce((a,c)=>Math.abs(Math.log(c/w)) < Math.abs(Math.log(a/w)) ? c : a);
+}
+const fmt = (v,d=2)=> Number.isFinite(v) ? v.toFixed(d) : '—';
+
+function drawResults(){
+  const key = $('resItem').value || activeItems()[0].key, item = ITEM[key];
+  const sp = $('resSpecies').value;
+  const all = curRecords();
+  const recs = all.filter(r=>(!sp || r.species===sp) && r.values[key] != null);
+  const s = S.settings;
+  $('resTitle').textContent = `${s.surveyDate}｜${s.site}｜${sp || [...new Set(all.map(r=>r.species))].join('・') || s.species}` +
+    (s.note ? `｜備考：${s.note}` : '');
+  $('resBinLab').textContent = `階級幅（${item.unit}）`;
+  const empty = recs.length === 0;
+  $('resEmpty').classList.toggle('hidden', !empty);
+  $('resBody').classList.toggle('hidden', empty);
+  if (empty) return;
+
+  const val = r => r.values[key];
+  const vals = recs.map(val), sorted = [...vals].sort((a,b)=>a-b), n = vals.length;
+  const mean = vals.reduce((a,b)=>a+b,0)/n;
+  const sd = n>1 ? Math.sqrt(vals.reduce((a,b)=>a+(b-mean)**2,0)/(n-1)) : NaN;
+  const q1 = quantile(sorted,.25), q3 = quantile(sorted,.75), med = quantile(sorted,.5);
+  const min = sorted[0], max = sorted[n-1];
+
+  $('stats').innerHTML = [
+    ['個体数', n, '個体', 0], ['平均', mean, item.unit], ['標準偏差', sd, item.unit],
+    ['最小', min, item.unit], ['中央値', med, item.unit], ['最大', max, item.unit]
+  ].map(([k,v,u,d])=>`<div class="stat"><div class="k">${k}</div><div class="v num">${d===0?v:fmt(v)}</div><div class="u">${u}</div></div>`).join('');
+
+  // 階級幅：自動はフリードマン＝ダイアコニス則をきりのいい幅に丸める
+  let w = $('resBin').value;
+  if (w === 'auto'){
+    const iqr = q3 - q1;
+    const fd = iqr > 0 ? 2*iqr/Math.cbrt(n) : (max-min)/Math.max(1, Math.ceil(Math.log2(n)+1));
+    w = niceWidth(fd || 1);
+  } else w = Number(w);
+  const start = Math.floor(min/w)*w;
+  const nb = Math.floor((max - start)/w + 1e-9) + 1;
+  if (nb > 80){ setBin(niceWidth((max-min)/40)); return drawResults(); }
+  drawHist(recs, val, item, w, start, nb);
+
+  // 要確認リスト
+  const items = [];
+  if (n >= 5){
+    const lo = q1 - 1.5*(q3-q1), hi = q3 + 1.5*(q3-q1);
+    recs.forEach(r=>{ if (val(r) < lo || val(r) > hi) items.push([r, `外れ値の可能性（${fmt(lo)}〜${fmt(hi)} ${item.unit} の範囲外）`]); });
+  }
+  const withKey = all.filter(r=>r.values[key] != null);
+  withKey.forEach((r,i)=>{
+    if (sp && r.species!==sp) return;
+    if (i>0 && val(withKey[i-1]) === val(r)) items.push([r, `直前の No.${withKey[i-1].no} と同じ値（値を動かし忘れ？）`]);
+    else if (i===0 && val(r) === item.def) items.push([r, `初期値 ${item.def.toFixed(2)} のまま（値を動かし忘れ？）`]);
+  });
+  items.sort((a,b)=>a[0].no-b[0].no);
+  $('checkList').innerHTML = items.length
+    ? items.map(([r,why])=>`<li><button data-id="${r.id}">No.${r.no} → ${item.name} <span class="num">${val(r).toFixed(2)}</span> ${item.unit}　✎<br><span class="why">${why}</span></button></li>`).join('')
+    : '<li>特に気になる記録はありません ✓</li>';
+  $('checkList').querySelectorAll('button').forEach(b=>b.addEventListener('click', ()=>openEdit(b.dataset.id, 'results', key)));
+}
+function setBin(w){
+  const sel = $('resBin');
+  if (![...sel.options].some(o=>o.value===String(w))) sel.add(new Option(String(w), String(w)));
+  sel.value = String(w);
+}
+
+function drawHist(recs, val, item, w, start, nb){
+  const bins = Array.from({length:nb}, (_,i)=>({lo:start+i*w, hi:start+(i+1)*w, recs:[]}));
+  recs.forEach(r=>{ let i = Math.floor((val(r) - start)/w + 1e-9); if (i>=nb) i=nb-1; bins[i].recs.push(r); });
+  const svg = $('hist');
+  const W = Math.max(300, $('histWrap').clientWidth - 8), H = Math.round(W*0.62);
+  const m = {l:44, r:20, t:14, b:46};
+  const pw = W-m.l-m.r, ph = H-m.t-m.b;
+  const maxC = Math.max(...bins.map(b=>b.recs.length));
+  const yStep = maxC <= 5 ? 1 : maxC <= 10 ? 2 : maxC <= 25 ? 5 : maxC <= 50 ? 10 : Math.ceil(maxC/50)*10;
+  const yMax = Math.ceil(maxC/yStep)*yStep || 1;
+  const bw = pw/nb, gap = Math.min(2, bw*0.15);
+  const x = v => m.l + (v-start)/w*bw, y = c => m.t + ph - c/yMax*ph;
+  const dec = w < 1 ? 1 : 0;
+  let o = '';
+  for (let c=0; c<=yMax; c+=yStep){
+    o += `<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${y(c)}" y2="${y(c)}"/>`;
+    o += `<text x="${m.l-6}" y="${y(c)+6}" text-anchor="end" font-size="16">${c}</text>`;
+  }
+  bins.forEach((b,i)=>{
+    const c = b.recs.length, bx = m.l + i*bw + gap/2, bwid = Math.max(1, bw-gap);
+    if (c){
+      const top = y(c), hgt = m.t+ph-top, r = Math.min(4, bwid/2, hgt);
+      // 上端だけ角丸、下端は基線にそろえる
+      o += `<path class="bar${i===selBin?' sel':''}" d="M${bx},${m.t+ph} V${top+r} Q${bx},${top} ${bx+r},${top} H${bx+bwid-r} Q${bx+bwid},${top} ${bx+bwid},${top+r} V${m.t+ph} Z"/>`;
+    }
+    o += `<rect class="hit" data-i="${i}" x="${m.l+i*bw}" y="${m.t}" width="${bw}" height="${ph+m.b}"/>`;
+  });
+  o += `<line class="axis" x1="${m.l}" x2="${W-m.r}" y1="${m.t+ph}" y2="${m.t+ph}"/>`;
+  // 目盛り間隔はきりのいい値（階級幅の整数倍）で、48px以上あくもの
+  const step = [0.5,1,2,5,10,20,25,50,100,200].find(c=>c>=w && Math.abs(c/w-Math.round(c/w))<1e-9 && c/w*bw>=48) || w*Math.ceil(48/bw);
+  for (let v = Math.ceil(start/step-1e-9)*step; v <= start+nb*w+1e-9; v += step){
+    o += `<text x="${x(v)}" y="${m.t+ph+22}" text-anchor="middle" font-size="16">${(+v.toFixed(2)).toFixed(step<1?1:0)}</text>`;
+  }
+  o += `<text x="${m.l+pw/2}" y="${H-4}" text-anchor="middle" font-size="16">${item.name}（${item.unit}）</text>`;
+  o += `<text x="12" y="${m.t+ph/2}" text-anchor="middle" font-size="15" transform="rotate(-90 12 ${m.t+ph/2})">個体数</text>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('aria-label', `${item.name}のヒストグラム`);
+  svg.innerHTML = o;
+  svg.querySelectorAll('.hit').forEach(el=>el.addEventListener('click', ()=>{
+    const i = Number(el.dataset.i); selBin = (selBin===i) ? -1 : i; drawHist(recs, val, item, w, start, nb);
+  }));
+  // 選んだ階級の個体
+  if (selBin >= 0 && bins[selBin]){
+    const b = bins[selBin];
+    $('binInfo').innerHTML = `${b.lo.toFixed(dec)}〜${b.hi.toFixed(dec)} ${item.unit} 未満：${b.recs.length}個体<br>` +
+      b.recs.map(r=>`<button data-id="${r.id}">No.${r.no}</button>`).join('');
+    $('binInfo').querySelectorAll('button').forEach(el=>el.addEventListener('click', ()=>openEdit(el.dataset.id, 'results', item.key)));
+  } else $('binInfo').textContent = '棒をタップすると、その階級の個体番号が出ます';
+  // 表
+  $('binTable').innerHTML = `<tr><th>階級（${item.unit}）</th><th>個体数</th></tr>` +
+    bins.map(b=>`<tr><td class="num">${b.lo.toFixed(dec)}〜${b.hi.toFixed(dec)}</td><td class="num">${b.recs.length}</td></tr>`).join('');
+}
+
+/* ============================================================
+   記録の確認・修正
+   ============================================================ */
+// 記録を消す（送信済み・送信中ならシート側の削除も予約）
+function removeRecord(rec){
+  S.records = S.records.filter(r=>r.id !== rec.id);
+  S.pendingUpdates = S.pendingUpdates.filter(u=>u.id !== rec.id);
+  if (rec.sent || inFlight.has(rec.id)) S.pendingDeletes.push(rec.id);
+}
+let listReturn = 'start';
+function openList(from){
+  if (from) listReturn = from;
+  const cr = curRecords().slice().reverse();      // 新しい順
+  $('listInfo').textContent = `${commonLine()}　全${cr.length}件（新しい順）。タップで修正・削除`;
+  const pendUp = new Set(S.pendingUpdates.map(u=>u.id));
+  $('recList').innerHTML = cr.length ? cr.map(r=>{
+    const tags = [r.sent && !pendUp.has(r.id) ? '<span class="tag sent">送信済</span>' : '<span class="tag unsent">未送信</span>'];
+    if (r.editedAt) tags.push('<span class="tag edited">修正済</span>');
+    return `<li><button data-id="${r.id}"><span class="no num">No.${r.no}</span>` +
+      `<span class="vals num">${esc(valsText(r.values, '<br>')).replace(/&lt;br&gt;/g,'<br>')}</span>` +
+      `<span class="tags">${tags.join('')}</span></button></li>`;
+  }).join('') : '<li class="note">まだ記録がありません</li>';
+  $('recList').querySelectorAll('button').forEach(b=>b.addEventListener('click', ()=>openEdit(b.dataset.id, 'list')));
+  show('list');
+}
+$('listBtn').addEventListener('click', ()=>{ readSettings(); openList('settings'); });
+$('listBtn2').addEventListener('click', ()=>openList('start'));
+$('listBack').addEventListener('click', ()=>{ if (listReturn === 'settings') openSettings(settingsReturn); else openStart(); });
+
+let editRec = null, editVals = {}, editKey = 'length', editReturn = 'list';
+// 修正画面で選べる項目：その記録で測った項目＋今回の測定項目（測り忘れを後から足せる）
+function editItems(){ return ITEMS.filter(i=>editRec.values[i.key] != null || S.settings.items.includes(i.key)); }
+function editChanged(){
+  return ITEMS.filter(i=>editVals[i.key] != null && round2(editVals[i.key]) !== editRec.values[i.key]);
+}
+function renderEdit(){
+  const item = ITEM[editKey];
+  if (editVals[editKey] == null) editVals[editKey] = editRec.values[editKey] ?? prevValue(editKey);
+  const v = round2(editVals[editKey]);
+  $('eLab').textContent = item.name; $('eUnit').textContent = item.unit;
+  $('eVal').textContent = v.toFixed(2);
+  paintRuler($('eRuler'), v);
+  const its = editItems();
+  $('eSteps').classList.toggle('hidden', its.length <= 1);
+  $('eSteps').innerHTML = its.map(i=>{
+    const has = editVals[i.key] != null, now = i.key === editKey;
+    const changed = has && round2(editVals[i.key]) !== editRec.values[i.key];
+    const txt = has ? round2(editVals[i.key]).toFixed(2) + (changed ? '✎' : '') : '未測定';
+    return `<button data-k="${i.key}" class="${now?'now':''} ${has?'':'miss'}">${i.name}<span class="sv num">${txt}</span></button>`;
+  }).join('');
+  const orig = editRec.origValues && editRec.origValues[editKey];
+  const curV = editRec.values[editKey];
+  $('eOrig').textContent = (orig != null ? `記録時 ${orig.toFixed(2)}／` : '') +
+    (curV != null ? `現在 ${curV.toFixed(2)} ${item.unit}` : '未測定') +
+    (curV !== v ? `　→　${v.toFixed(2)} ${item.unit}` : '');
+  $('eSave').disabled = editChanged().length === 0;
+}
+$('eSteps').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if (!b) return;
+  editKey = b.dataset.k; renderEdit();
+});
+function openEdit(id, from, key){
+  const rec = S.records.find(r=>r.id===id);
+  if (!rec) return;
+  editRec = rec; editVals = {...rec.values}; editReturn = from || 'list';
+  editKey = (key && (rec.values[key] != null)) ? key : (ITEMS.find(i=>rec.values[i.key] != null) || ITEMS[0]).key;
+  $('eNo').textContent = rec.no;
+  $('eInfo').textContent = `${rec.ts} 記録｜${rec.species}` + (rec.editedAt ? `｜${rec.editedAt} 修正済` : '');
+  show('edit');
+  renderEdit();
+}
+function leaveEdit(){
+  editRec = null;
+  if (editReturn === 'results') openResults(resultsReturn); else openList();
+}
+makeScrub($('ePad'), $('eMode'), ()=>editVals[editKey] ?? 0, v=>{ editVals[editKey] = v; }, ()=>{ if (editRec) renderEdit(); });
+$('eBack').addEventListener('click', leaveEdit);
+$('eSave').addEventListener('click', ()=>{
+  const rec = editRec;
+  const ch = editChanged();
+  if (!rec || !ch.length) return;
+  const lines = ch.map(i=>`${i.name}：${rec.values[i.key] != null ? rec.values[i.key].toFixed(2) : '未測定'} → ${round2(editVals[i.key]).toFixed(2)} ${i.unit}`);
+  if (!confirm(`No.${rec.no} を修正します。\n${lines.join('\n')}\nよろしい？`)) return;
+  if (!rec.origValues) rec.origValues = {...rec.values};     // 最初の値を残す
+  const nv = {...rec.values};
+  ch.forEach(i=>{ nv[i.key] = round2(editVals[i.key]); });
+  rec.values = nv;
+  rec.editedAt = nowStr();
+  if (rec.sent || inFlight.has(rec.id)){
+    S.pendingUpdates = S.pendingUpdates.filter(u=>u.id !== rec.id);
+    S.pendingUpdates.push({id:rec.id, values:rec.values, origValues:rec.origValues, editedAt:rec.editedAt});
+  }
+  save();
+  haptic([60, 60, 60]);
+  flash(`No.${rec.no}`, ch.map(i=>`${i.name} ${fmtV(i.key, rec.values[i.key])}`).join('\n'), '修正しました');
+  leaveEdit();
+  setTimeout(sync, 250);
+});
+$('eDel').addEventListener('click', ()=>{
+  const rec = editRec;
+  if (!rec) return;
+  if (!confirm(`No.${rec.no}（${valsText(rec.values)}）を削除します。\n番号は詰めずに欠番になります。よろしい？`)) return;
+  removeRecord(rec);
+  save();
+  haptic(200);
+  flash(`No.${rec.no}`, valsText(rec.values, '\n'), '削除しました', 'undo');
+  leaveEdit();
+  setTimeout(sync, 250);
+});
+
+/* ============================================================
+   画面消灯防止・復帰時の処理
+   ============================================================ */
+let wakeLock = null;
+async function requestWakeLock(){
+  try{
+    if ('wakeLock' in navigator && !wakeLock && document.visibilityState === 'visible'){
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', ()=>{ wakeLock = null; });
+    }
+  }catch(e){}
+}
+document.addEventListener('visibilitychange', ()=>{
+  if (document.visibilityState === 'visible'){ if (current === 'measure') requestWakeLock(); sync(); }
+});
+
+/* ============================================================
+   起動：まず共通事項画面
+   ============================================================ */
+if ('serviceWorker' in navigator && location.protocol === 'https:'){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+save();          // 旧版データの移行結果を保存
+/* ============================================================
+   表示の切り替え（ふだん／くっきり）
+   ============================================================ */
+function applyTheme(){
+  const clear = S.settings.theme === 'clear';
+  document.body.classList.toggle('clear', clear);
+  $('themeBtn').setAttribute('aria-pressed', String(clear));
+  $('themeBtn2').setAttribute('aria-pressed', String(clear));
+  document.querySelectorAll('#themeSeg button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.theme === S.settings.theme)));
+  const mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = clear ? '#000000' : '#24543a';
+}
+function setTheme(t){ S.settings.theme = t; save(); applyTheme(); if (current==='results') drawResults(); }
+$('themeBtn').addEventListener('click', ()=>setTheme(S.settings.theme === 'clear' ? 'normal' : 'clear'));
+$('themeBtn2').addEventListener('click', ()=>setTheme(S.settings.theme === 'clear' ? 'normal' : 'clear'));
+$('themeSeg').addEventListener('click', e=>{ const b = e.target.closest('button'); if (b) setTheme(b.dataset.theme); });
+applyTheme();
+
+document.querySelectorAll('.appVer').forEach(el=>el.textContent = 'v' + APP_VERSION);
+openStart();
+sync();
+</script>
+</body>
+</html>
