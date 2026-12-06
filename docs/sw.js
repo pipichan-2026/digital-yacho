@@ -1,6 +1,6 @@
 // デジタル野帳 Service Worker：圏外でもアプリを開けるよう本体をキャッシュする
 // index.html などを更新したら CACHE の番号を上げる
-const CACHE = 'shell-length-v15';
+const CACHE = 'shell-length-v17';
 const ASSETS = [
   './',
   './index.html',

@@ -172,6 +172,11 @@
   .about img{width:40px;height:40px;border-radius:9px;border:2px solid var(--ink)}
   #resumeBox{margin-top:18px;padding:12px 14px 6px;border:2px solid var(--ink);border-radius:14px;background:var(--paper);box-shadow:4px 4px 0 var(--shadow)}
   #resumeBox .big{font-size:18px}
+  .btn.end{border-color:var(--err);color:var(--err)}
+  .closedTag{display:flex;align-items:center;gap:8px;font-size:18px;color:var(--err);margin-bottom:4px}
+  #edit.locked .pad,#edit.locked .keypad,#edit.locked .bottom{display:none!important}
+  #eLocked{display:none;align-items:center;justify-content:center;gap:8px;flex:1;font-size:18px;color:var(--err);text-align:center;padding:12px}
+  #edit.locked #eLocked{display:flex}
 
   /* ===== 結果チェック ===== */
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
@@ -259,8 +264,6 @@
   body.clear #hist .bar{fill:#000} body.clear #hist .bar.sel{fill:#c04000}
   body.clear .brand .k,body.clear .brand .v{color:#000;font-weight:800}
 
-  /* iOS用ハプティクスのスイッチ（画面外） */
-  #hapWrap{position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0}
 </style>
 </head>
 <body>
@@ -331,10 +334,12 @@
   <div id="startMsg" class="msg"></div>
 
   <div id="resumeBox" class="hidden">
+    <div class="closedTag hidden" id="closedTag"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>この調査は終了しています</div>
     <div class="big" id="resumeInfo"></div>
     <button id="resumeBtn" class="btn primary">続きから測定</button>
     <button id="newBtn" class="btn">新しい調査として開始（No.1から）</button>
     <button id="resultsBtn2" class="btn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"></path><path d="M7 16v-5M12 16V6M17 16v-8"></path></svg>結果チェック（ヒストグラム）</button>
+    <button id="endBtn2" class="btn end"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"></path><path d="M5 4h11l-2 4 2 4H5"></path></svg>調査を終了する</button>
     <button id="listBtn2" class="btn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg>記録の確認・修正</button>
   </div>
   <button id="beginBtn" class="btn primary">測定開始</button>
@@ -373,13 +378,6 @@
   </div>
   <p class="note">数字キーは右から詰めて入ります。4・5・6・7 と押すと 45.67、5・0・0・0（または 5・0・00）で 50.00。</p>
 
-  <label>決定などの音</label>
-  <div class="seg" id="soundSeg">
-    <button type="button" data-sound="on" aria-pressed="true">鳴らす</button>
-    <button type="button" data-sound="off" aria-pressed="false">鳴らさない</button>
-  </div>
-  <p class="note">iPhone はWebアプリから振動させられないため、音で知らせます。消音モードでも鳴るように設定しています。</p>
-
   <label for="sSens">スライドの感度（速く動かしたときの伸び）</label>
   <select id="sSens">
     <option value="0.6">控えめ</option>
@@ -393,6 +391,7 @@
   <h2>共通事項</h2>
   <div id="commonNow" class="note"></div>
   <button id="commonBtn" class="btn">調査地・種名・測定者・測定項目などを変更</button>
+  <button id="endBtn" class="btn end"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"></path><path d="M5 4h11l-2 4 2 4H5"></path></svg>調査を終了する</button>
 
   <h2>送信・データ</h2>
   <button id="sendBtn" class="btn">未送信分を今すぐ送信</button>
@@ -442,6 +441,7 @@
   <div id="eSteps" class="steps"></div>
   <div class="valRow"><span id="eLab" class="vlab">殻長</span><span id="eVal" class="num">50.00</span><span id="eUnit" class="unit">mm</span></div>
   <div id="eOrig"></div>
+  <div id="eLocked"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>終了した調査の記録なので、修正・削除はできません</div>
   <div id="ePad" class="pad" aria-label="左右にスライドして値を変更">
     <div id="eRuler" class="ruler"></div>
     <div class="padTxt"><span>← 減</span><span>増 →</span></div>
@@ -455,7 +455,6 @@
 </main>
 
 <div id="flash"><div class="l1"></div><div class="l2"></div><div class="l3"></div></div>
-<label id="hapWrap"><input type="checkbox" switch id="hapSw"></label>
 
 <script>
 'use strict';
@@ -463,7 +462,7 @@
    設定値
    ============================================================ */
 const APP_NAME = 'デジタル野帳';
-const APP_VERSION = '0.14（第一弾 試運転版）';
+const APP_VERSION = '0.16（第一弾 試運転版）';
 const LS_KEY = 'shellLength.v1';          // 旧版と同じ保存場所（記録を引き継ぐ）
 const MIN_VAL = 0, MAX_VAL = 999.99;
 // 測定項目。def は最初の1個体の初期値。並び順＝入力順
@@ -499,10 +498,10 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;',
 
 function defaultState(){
   return {
-    settings:{surveyDate:todayStr(), site:'', species:'', measurer:'', operator:'', note:'', items:['length'], theme:'normal', sound:'on', inputMode:'slide',
+    settings:{surveyDate:todayStr(), site:'', species:'', measurer:'', operator:'', note:'', items:['length'], theme:'normal', inputMode:'slide',
               key:'', url:'', sens:'1'},
     history:{site:[], species:[], measurer:[], operator:[]},
-    session:uuid(), nextNo:1, records:[], pendingDeletes:[], pendingUpdates:[], authError:false, lastSync:0
+    session:uuid(), nextNo:1, records:[], pendingDeletes:[], pendingUpdates:[], closed:{}, authError:false, lastSync:0
   };
 }
 function load(){
@@ -516,6 +515,7 @@ function load(){
       });
       if (!s.session) m.session = d.session;
       if (!Array.isArray(m.pendingUpdates)) m.pendingUpdates = [];
+      if (!m.closed || typeof m.closed !== 'object') m.closed = {};
       if (!Array.isArray(m.settings.items) || !m.settings.items.length) m.settings.items = ['length'];
       // 旧版（殻長だけ）の記録を新しい形に移す
       m.records.forEach(r=>{
@@ -541,6 +541,8 @@ function save(){
 }
 // 現在の調査（セッション）の記録だけ
 function curRecords(){ return S.records.filter(r=>r.session===S.session); }
+// 調査を終了したか（終了した調査は追加・修正・削除できない）
+function isClosed(session){ return !!(S.closed && S.closed[session || S.session]); }
 function lastRecord(){ const c = curRecords(); return c[c.length-1]; }
 function activeItems(){ return ITEMS.filter(i=>S.settings.items.includes(i.key)); }
 // その項目の初期値＝直前にその項目を測った個体の値（なければ既定値）
@@ -589,52 +591,11 @@ function show(name){
 }
 
 /* ============================================================
-   ハプティクス（Android: vibrate / iOS 18+: switchトグル）
+   振動（Android のみ。iPhone はWebアプリから振動できない）
    ============================================================ */
-const hapLabel = $('hapWrap');
 function haptic(pattern){
-  if (navigator.vibrate) { navigator.vibrate(pattern); return; }
-  // iOS Safariは vibrate 非対応。switch型チェックボックスの切替で軽い振動が出る（iOS 18以降）
-  try{
-    const n = Array.isArray(pattern) ? Math.ceil(pattern.length/2) : 1;
-    hapLabel.click();                                   // 1回目はタップ処理の中で同期的に
-    for (let i=1;i<n;i++) setTimeout(()=>hapLabel.click(), i*120);
-  }catch(e){}
+  if (navigator.vibrate) navigator.vibrate(pattern);
 }
-/* ---- 音で知らせる（iPhone は振動できないため） ----
-   ok：記録（高い音2つ）／step：次の項目へ（短い音1つ）／back：1つ戻る（低めの短い音）／undo：取消・削除（低い音） */
-let audioCtx = null;
-function initAudio(){
-  try{
-    // 消音スイッチがオンでも鳴るようにする（Safari の Audio Session）
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';
-    if (!audioCtx){ const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-  }catch(e){}
-}
-function tone(freq, start, dur, vol, type){
-  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-  o.type = type || 'sine'; o.frequency.value = freq;
-  const t = audioCtx.currentTime + start;
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(audioCtx.destination);
-  o.start(t); o.stop(t + dur + 0.02);
-}
-function sound(kind){
-  if (S.settings.sound === 'off') return;
-  initAudio();
-  if (!audioCtx) return;
-  try{
-    if (kind === 'ok'){ tone(1046, 0, 0.12, 0.35); tone(1568, 0.13, 0.16, 0.35); }
-    else if (kind === 'step'){ tone(880, 0, 0.09, 0.3); }
-    else if (kind === 'back'){ tone(523, 0, 0.09, 0.3); }
-    else if (kind === 'key'){ tone(1320, 0, 0.035, 0.18); }
-    else if (kind === 'undo'){ tone(196, 0, 0.28, 0.4, 'square'); }
-  }catch(e){}
-}
-document.addEventListener('pointerdown', initAudio, {once:true});
 let lastTick = 0;
 function tick(){
   if (!navigator.vibrate) return;
@@ -714,6 +675,7 @@ function render(){
   $('pending').textContent = `未送信：${unsentCount()}件` + (lastError ? `（直近のエラー：${lastError}）` : '') +
     (S.lastSync ? `／最終送信 ${new Date(S.lastSync).toLocaleString('ja-JP')}` : '');
   $('commonNow').textContent = '現在：' + commonLine();
+  $('endBtn').classList.toggle('hidden', !curRecords().length || isClosed());
   if (current === 'start') renderStartStatus();
 }
 $('steps').addEventListener('click', e=>{
@@ -757,10 +719,18 @@ $('itemSel').addEventListener('click', e=>{
 function renderStartStatus(){
   const cr = curRecords(), lr = lastRecord();
   const has = cr.length > 0;
+  const closed = isClosed();
   $('resumeBox').classList.toggle('hidden', !has);
   $('beginBtn').classList.toggle('hidden', has);
-  if (has) $('resumeInfo').textContent =
-    `測定途中の記録があります：${cr.length}件（次は No.${S.nextNo}／直前 ${valsText(lr.values)}）`;
+  $('closedTag').classList.toggle('hidden', !closed);
+  $('resumeBtn').classList.toggle('hidden', closed);
+  $('endBtn2').classList.toggle('hidden', closed);
+  $('newBtn').textContent = closed ? '新しい調査を開始' : '新しい調査として開始（No.1から）';
+  $('newBtn').classList.toggle('primary', closed);
+  $('listBtn2').lastChild.textContent = closed ? '記録の確認（見るだけ）' : '記録の確認・修正';
+  if (has) $('resumeInfo').textContent = closed
+    ? `${cr.length}件（No.1〜${lr.no}）／終了 ${S.closed[S.session]}`
+    : `測定途中の記録があります：${cr.length}件（次は No.${S.nextNo}／直前 ${valsText(lr.values)}）`;
   const [, txt] = syncText();
   $('startSend').textContent = (!S.settings.url || !S.settings.key)
     ? '※送信先と合言葉が未設定です（右上の歯車から）。未設定でも記録は端末に保存されます。'
@@ -818,12 +788,29 @@ function begin(v, fresh){
   sync();
 }
 $('beginBtn').addEventListener('click', ()=>{ const v = readCommon(); if (v) begin(v, true); });
-$('resumeBtn').addEventListener('click', ()=>{ const v = readCommon(); if (v) begin(v, false); });
+$('resumeBtn').addEventListener('click', ()=>{ if (isClosed()) return; const v = readCommon(); if (v) begin(v, false); });
 $('newBtn').addEventListener('click', ()=>{
   const v = readCommon(); if (!v) return;
-  if (!confirm(`いまの調査（${curRecords().length}件）を締めて、No.1 から新しい調査を始めます。\n未送信の記録は消さずに送信を続けます。よろしい？`)) return;
+  if (!isClosed() && !confirm(`いまの調査（${curRecords().length}件）を締めて、No.1 から新しい調査を始めます。\n未送信の記録は消さずに送信を続けます。よろしい？`)) return;
   begin(v, true);
 });
+function endSurvey(){
+  const cr = curRecords();
+  if (!cr.length || isClosed()) return;
+  const n = unsentCount();
+  if (!confirm(`この調査を終了します。\n記録 ${cr.length}件（No.1〜${lastRecord().no}）` + (n ? `／未送信 ${n}件` : '') +
+    `\n\n終了すると、この調査の記録は追加・修正・削除できなくなります。` +
+    (n ? `\n未送信の分は、電波が戻ったら自動で送られます。` : '') + `\nよろしい？`)) return;
+  S.closed[S.session] = nowStr();
+  resetCur();
+  save();
+  haptic([60, 60, 60]);
+  flash('調査終了', `${cr.length}件`, 'おつかれさまでした');
+  openStart();
+  sync();
+}
+$('endBtn').addEventListener('click', ()=>{ readSettings(); endSurvey(); });
+$('endBtn2').addEventListener('click', endSurvey);
 $('startGear').addEventListener('click', ()=>{
   startDraft = {items:selItems.slice()}; for (const k in C) startDraft[k] = $(C[k]).value;
   openSettings('start');
@@ -907,6 +894,7 @@ let okLock = false;
 $('ok').addEventListener('click', ()=>{
   if (okLock) return;
   if (!commonReady()){ openStart('先に共通事項を入れてね'); return; }
+  if (isClosed()){ openStart('この調査は終了しています'); return; }
   okLock = true; setTimeout(()=>okLock=false, 600);   // 二度押し防止
   const item = curItem();
   cur.vals[item.key] = round2(curVal());
@@ -917,7 +905,7 @@ $('ok').addEventListener('click', ()=>{
   if (n >= 0){
     // 次の項目へ
     cur.step = n; kpReset('m');
-    haptic(40); sound('step');
+    haptic(40);
     flash(item.name, `${cur.vals[item.key].toFixed(2)} ${item.unit}`, `→ 次は ${activeItems()[n].name}`, 'step', 700);
     render();
     return;
@@ -931,7 +919,7 @@ $('ok').addEventListener('click', ()=>{
   S.nextNo += 1;
   resetCur();                                          // 次の個体の初期値＝この個体の値
   save();
-  haptic([60, 60, 60]); sound('ok');
+  haptic([60, 60, 60]);
   const multi = activeItems().length > 1;
   flash(`No.${rec.no} →`,
         multi ? valsText(values, '\n') : `${values[activeItems()[0].key].toFixed(2)} ${activeItems()[0].unit}`,
@@ -954,7 +942,7 @@ $('undo').addEventListener('click', ()=>{
     const prev = cur.step > 0 ? cur.step - 1 : it.length - 1;
     cur.step = prev; kpReset('m');
     delete cur.done[it[prev].key];
-    haptic(30); sound('back');
+    haptic(30);
     render();
     return;
   }
@@ -972,7 +960,7 @@ $('undo').addEventListener('click', ()=>{
   resetCur();
   Object.assign(cur.vals, rec.values);             // 取り消した値から入れ直せる
   save();
-  haptic(200); sound('undo');
+  haptic(200);
   flash(`No.${rec.no}`, valsText(rec.values, '\n'), '記録を取り消しました', 'undo');
   render();
   setTimeout(sync, 250);
@@ -1057,7 +1045,7 @@ function readSettings(){
 $('gear').addEventListener('click', ()=>openSettings('measure'));
 $('saveBtn').addEventListener('click', ()=>{
   readSettings();
-  if (settingsReturn === 'start' || !commonReady()) openStart();
+  if (settingsReturn === 'start' || !commonReady() || isClosed()) openStart();
   else show('measure');
   sync();
 });
@@ -1272,7 +1260,7 @@ let listReturn = 'start';
 function openList(from){
   if (from) listReturn = from;
   const cr = curRecords().slice().reverse();      // 新しい順
-  $('listInfo').textContent = `${commonLine()}　全${cr.length}件（新しい順）。タップで修正・削除`;
+  $('listInfo').textContent = `${commonLine()}　全${cr.length}件（新しい順）。` + (isClosed() ? '終了した調査なので見るだけです' : 'タップで修正・削除');
   const pendUp = new Set(S.pendingUpdates.map(u=>u.id));
   $('recList').innerHTML = cr.length ? cr.map(r=>{
     const tags = [r.sent && !pendUp.has(r.id) ? '<span class="tag sent">送信済</span>' : '<span class="tag unsent">未送信</span>'];
@@ -1328,6 +1316,7 @@ function openEdit(id, from, key){
   editKey = (key && (rec.values[key] != null)) ? key : (ITEMS.find(i=>rec.values[i.key] != null) || ITEMS[0]).key;
   $('eNo').textContent = rec.no;
   $('eInfo').textContent = `${rec.ts} 記録｜${rec.species}` + (rec.editedAt ? `｜${rec.editedAt} 修正済` : '');
+  $('edit').classList.toggle('locked', isClosed(rec.session));
   show('edit');
   renderEdit();
 }
@@ -1339,6 +1328,7 @@ makeScrub($('ePad'), $('eMode'), ()=>editVals[editKey] ?? 0, v=>{ editVals[editK
 $('eBack').addEventListener('click', leaveEdit);
 $('eSave').addEventListener('click', ()=>{
   const rec = editRec;
+  if (!rec || isClosed(rec.session)) return;
   const ch = editChanged();
   if (!rec || !ch.length) return;
   const lines = ch.map(i=>`${i.name}：${rec.values[i.key] != null ? rec.values[i.key].toFixed(2) : '未測定'} → ${round2(editVals[i.key]).toFixed(2)} ${i.unit}`);
@@ -1353,18 +1343,18 @@ $('eSave').addEventListener('click', ()=>{
     S.pendingUpdates.push({id:rec.id, values:rec.values, origValues:rec.origValues, editedAt:rec.editedAt});
   }
   save();
-  haptic([60, 60, 60]); sound('ok');
+  haptic([60, 60, 60]);
   flash(`No.${rec.no}`, ch.map(i=>`${i.name} ${fmtV(i.key, rec.values[i.key])}`).join('\n'), '修正しました');
   leaveEdit();
   setTimeout(sync, 250);
 });
 $('eDel').addEventListener('click', ()=>{
   const rec = editRec;
-  if (!rec) return;
+  if (!rec || isClosed(rec.session)) return;
   if (!confirm(`No.${rec.no}（${valsText(rec.values)}）を削除します。\n番号は詰めずに欠番になります。よろしい？`)) return;
   removeRecord(rec);
   save();
-  haptic(200); sound('undo');
+  haptic(200);
   flash(`No.${rec.no}`, valsText(rec.values, '\n'), '削除しました', 'undo');
   leaveEdit();
   setTimeout(sync, 250);
@@ -1408,15 +1398,6 @@ function applyTheme(){
 function setTheme(t){ S.settings.theme = t; save(); applyTheme(); if (current==='results') drawResults(); }
 $('themeBtn').addEventListener('click', ()=>setTheme(S.settings.theme === 'clear' ? 'normal' : 'clear'));
 $('themeBtn2').addEventListener('click', ()=>setTheme(S.settings.theme === 'clear' ? 'normal' : 'clear'));
-function applySound(){
-  document.querySelectorAll('#soundSeg button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.sound === (S.settings.sound || 'on'))));
-}
-$('soundSeg').addEventListener('click', e=>{
-  const b = e.target.closest('button'); if (!b) return;
-  S.settings.sound = b.dataset.sound; save(); applySound();
-  if (b.dataset.sound === 'on') sound('ok');      // 試しに鳴らす
-});
-applySound();
 const KP_TARGET = {
   m: { get: ()=>curVal(), set: v=>{ cur.vals[curItem().key] = v; }, draw: ()=>{ renderValue(); renderSteps(); } },
   e: { get: ()=>editVals[editKey] ?? 0, set: v=>{ editVals[editKey] = v; }, draw: ()=>{ if (editRec) renderEdit(); } },
@@ -1438,7 +1419,7 @@ function kpPress(w, k){
   const v = st.typing ? Math.min(MAX_VAL, parseInt(d, 10) / 100) : st.orig;
   t.set(v);
   st.show = v.toFixed(2);
-  sound('key');
+ 
   t.draw();
 }
 // 外付けキーボード（Bluetooth ノギスなど）：送られてきた文字のとおり「45.67」と読む
