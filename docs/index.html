@@ -80,6 +80,14 @@
   .padTxt{position:absolute;left:0;right:0;top:12px;display:flex;justify-content:space-between;padding:0 16px;font-size:min(6.5vw,26px)}
   .mode{position:absolute;left:0;right:0;top:40%;transform:translateY(-50%);text-align:center;font-size:min(5.2vw,20px);color:var(--paper)}
   .pad.active{border-style:solid;border-color:var(--paper)}
+  /* 数字キー */
+  .keypad{flex:1 1 auto;min-height:30vh;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
+  .keypad button{border:2px solid var(--ink);border-radius:14px;background:var(--paper);color:var(--ink);
+    font-family:var(--numfont);font-size:min(9vw,36px);font-weight:800;box-shadow:3px 3px 0 var(--shadow);
+    display:flex;align-items:center;justify-content:center;padding:0}
+  .keypad button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow);background:var(--amber)}
+  .keypad button[data-k="del"]{background:#f3ead8}
+  .typing{color:var(--amber)}
 
   #lastLine{font-size:14px;font-weight:500;text-align:center;color:var(--sub);min-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .bottom{display:flex;gap:10px;align-items:stretch;padding:2px 4px 6px 0}
@@ -235,6 +243,8 @@
   body.clear .valRow{background:#000;color:#fff}
   body.clear .pad{border:4px solid #000;outline:3px solid #ffe600;outline-offset:-10px}
   body.clear .pad.active{outline-color:#fff}
+  body.clear .keypad button{border-width:3px;box-shadow:0 4px 0 #000}
+  body.clear .typing{color:#ffe600}
   body.clear .mode{color:#fff;font-weight:800}
   body.clear #undo{border-width:3px;font-size:17px;font-weight:800}
   body.clear #ok{border:none;box-shadow:0 5px 0 #000}
@@ -270,11 +280,12 @@
   </div>
   <div class="valRow"><span id="valLab" class="vlab">殻長</span><span id="val" class="num">50.00</span><span id="unit" class="unit">mm</span></div>
 
-  <div id="pad" class="pad" aria-label="こすって値を変更">
+  <div id="pad" class="pad" aria-label="左右にスライドして値を変更">
     <div id="ruler" class="ruler"></div>
     <div class="padTxt"><span>← 減</span><span>増 →</span></div>
-    <div id="mode" class="mode">指で左右になぞる</div>
+    <div id="mode" class="mode">左右にスライド</div>
   </div>
+  <div id="keypad" class="keypad hidden" role="group" aria-label="数字キー"><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="00">00</button><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="1文字消す"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:30px;height:30px"><path d="M21 5H9l-6 7 6 7h12z"></path><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"></path></svg></button></div>
 
   <div id="lastLine"></div>
   <div class="bottom">
@@ -355,7 +366,21 @@
     <button type="button" data-theme="clear" aria-pressed="false">くっきり（屋外向け）</button>
   </div>
 
-  <label for="sSens">こすり感度（速いときの伸び）</label>
+  <label>数値の入れ方</label>
+  <div class="seg" id="inputSeg">
+    <button type="button" data-mode="slide" aria-pressed="true">スライド</button>
+    <button type="button" data-mode="keys" aria-pressed="false">数字キー</button>
+  </div>
+  <p class="note">数字キーは右から詰めて入ります。4・5・6・7 と押すと 45.67、5・0・0・0（または 5・0・00）で 50.00。</p>
+
+  <label>決定などの音</label>
+  <div class="seg" id="soundSeg">
+    <button type="button" data-sound="on" aria-pressed="true">鳴らす</button>
+    <button type="button" data-sound="off" aria-pressed="false">鳴らさない</button>
+  </div>
+  <p class="note">iPhone はWebアプリから振動させられないため、音で知らせます。消音モードでも鳴るように設定しています。</p>
+
+  <label for="sSens">スライドの感度（速く動かしたときの伸び）</label>
   <select id="sSens">
     <option value="0.6">控えめ</option>
     <option value="1">標準</option>
@@ -417,11 +442,12 @@
   <div id="eSteps" class="steps"></div>
   <div class="valRow"><span id="eLab" class="vlab">殻長</span><span id="eVal" class="num">50.00</span><span id="eUnit" class="unit">mm</span></div>
   <div id="eOrig"></div>
-  <div id="ePad" class="pad" aria-label="こすって値を変更">
+  <div id="ePad" class="pad" aria-label="左右にスライドして値を変更">
     <div id="eRuler" class="ruler"></div>
-    <div class="padTxt"><span>◀ 減</span><span>増 ▶</span></div>
-    <div id="eMode" class="mode">左右にこする</div>
+    <div class="padTxt"><span>← 減</span><span>増 →</span></div>
+    <div id="eMode" class="mode">左右にスライド</div>
   </div>
+  <div id="eKeypad" class="keypad hidden" role="group" aria-label="数字キー"><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="00">00</button><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="1文字消す"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:30px;height:30px"><path d="M21 5H9l-6 7 6 7h12z"></path><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"></path></svg></button></div>
   <div class="bottom">
     <button id="eDel">この記録<br>を削除</button>
     <button id="eSave">この値に修正</button>
@@ -437,7 +463,7 @@
    設定値
    ============================================================ */
 const APP_NAME = 'デジタル野帳';
-const APP_VERSION = '0.10（第一弾 試運転版）';
+const APP_VERSION = '0.14（第一弾 試運転版）';
 const LS_KEY = 'shellLength.v1';          // 旧版と同じ保存場所（記録を引き継ぐ）
 const MIN_VAL = 0, MAX_VAL = 999.99;
 // 測定項目。def は最初の1個体の初期値。並び順＝入力順
@@ -448,7 +474,7 @@ const ITEMS = [
   {key:'weight', name:'重さ', unit:'g',  def:10},
 ];
 const ITEM = Object.fromEntries(ITEMS.map(i=>[i.key, i]));
-// こすり入力の感度：ゆっくり＝FINE /px（5pxで0.01）、速いほど3乗で増える
+// スライド入力の感度：ゆっくり＝FINE /px（5pxで0.01）、速いほど3乗で増える
 const FINE = 0.002;
 const SPEED_REF = 0.35;     // px/ms。この速さで感度が2倍
 const MAX_GAIN = 0.25;      // 1pxあたりの上限
@@ -473,7 +499,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;',
 
 function defaultState(){
   return {
-    settings:{surveyDate:todayStr(), site:'', species:'', measurer:'', operator:'', note:'', items:['length'], theme:'normal',
+    settings:{surveyDate:todayStr(), site:'', species:'', measurer:'', operator:'', note:'', items:['length'], theme:'normal', sound:'on', inputMode:'slide',
               key:'', url:'', sens:'1'},
     history:{site:[], species:[], measurer:[], operator:[]},
     session:uuid(), nextNo:1, records:[], pendingDeletes:[], pendingUpdates:[], authError:false, lastSync:0
@@ -531,7 +557,12 @@ function valsText(values, sep=' / '){
 
 // 測定中の個体：どの項目まで決定したか
 let cur = {step:0, vals:{}, done:{}};
-function resetCur(){ cur = {step:0, vals:{}, done:{}}; }
+function resetCur(){ cur = {step:0, vals:{}, done:{}}; kpReset('m'); }
+/* ---- 数字キー入力 ----
+   m＝測定画面、e＝修正画面。最初のキーで打ち直しが始まり、全部消すと元の値に戻る
+   画面のキーは右から詰める方式（小数2桁固定）、外付けキーボードは打った文字どおり */
+const KP = {m:{buf:'', show:'', typing:false, orig:0}, e:{buf:'', show:'', typing:false, orig:0}};
+function kpReset(w){ KP[w].buf = ''; KP[w].typing = false; }
 function curItem(){
   const it = activeItems();
   if (cur.step >= it.length) cur.step = 0;
@@ -570,6 +601,40 @@ function haptic(pattern){
     for (let i=1;i<n;i++) setTimeout(()=>hapLabel.click(), i*120);
   }catch(e){}
 }
+/* ---- 音で知らせる（iPhone は振動できないため） ----
+   ok：記録（高い音2つ）／step：次の項目へ（短い音1つ）／back：1つ戻る（低めの短い音）／undo：取消・削除（低い音） */
+let audioCtx = null;
+function initAudio(){
+  try{
+    // 消音スイッチがオンでも鳴るようにする（Safari の Audio Session）
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    if (!audioCtx){ const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }catch(e){}
+}
+function tone(freq, start, dur, vol, type){
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  const t = audioCtx.currentTime + start;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function sound(kind){
+  if (S.settings.sound === 'off') return;
+  initAudio();
+  if (!audioCtx) return;
+  try{
+    if (kind === 'ok'){ tone(1046, 0, 0.12, 0.35); tone(1568, 0.13, 0.16, 0.35); }
+    else if (kind === 'step'){ tone(880, 0, 0.09, 0.3); }
+    else if (kind === 'back'){ tone(523, 0, 0.09, 0.3); }
+    else if (kind === 'key'){ tone(1320, 0, 0.035, 0.18); }
+    else if (kind === 'undo'){ tone(196, 0, 0.28, 0.4, 'square'); }
+  }catch(e){}
+}
+document.addEventListener('pointerdown', initAudio, {once:true});
 let lastTick = 0;
 function tick(){
   if (!navigator.vibrate) return;
@@ -602,7 +667,8 @@ function renderValue(){
   const item = curItem(), v = round2(curVal());
   $('valLab').textContent = item.name;
   $('unit').textContent = item.unit;
-  $('val').textContent = v.toFixed(2);
+  $('val').textContent = KP.m.typing ? KP.m.show : v.toFixed(2);
+  $('val').classList.toggle('typing', KP.m.typing);
   paintRuler($('ruler'), v);
 }
 function syncText(){
@@ -652,7 +718,7 @@ function render(){
 }
 $('steps').addEventListener('click', e=>{
   const b = e.target.closest('button'); if (!b) return;
-  cur.step = Number(b.dataset.i); disarmUndo(); render();     // 項目をタップしてやり直せる
+  cur.step = Number(b.dataset.i); kpReset('m'); disarmUndo(); render();     // 項目をタップしてやり直せる
 });
 
 /* ============================================================
@@ -764,7 +830,7 @@ $('startGear').addEventListener('click', ()=>{
 });
 
 /* ============================================================
-   こすり入力（測定画面・修正画面で共用）
+   スライド入力（測定画面・修正画面で共用）
    ============================================================ */
 function gain(v){
   const k = v / (SPEED_REF / Number(S.settings.sens || 1));
@@ -800,7 +866,7 @@ function makeScrub(padEl, modeEl, get, set, onChange){
     drag = null;
     padEl.classList.remove('active');
     set(round2(get()));                       // 表示値と内部値をそろえる
-    modeEl.textContent = '左右にこする';
+    modeEl.textContent = '左右にスライド';
     onChange();
   }
   padEl.addEventListener('pointerup', endDrag);
@@ -844,13 +910,14 @@ $('ok').addEventListener('click', ()=>{
   okLock = true; setTimeout(()=>okLock=false, 600);   // 二度押し防止
   const item = curItem();
   cur.vals[item.key] = round2(curVal());
+  kpReset('m');
   cur.done[item.key] = true;
   disarmUndo();
   const n = nextStep();
   if (n >= 0){
     // 次の項目へ
-    cur.step = n;
-    haptic(40);
+    cur.step = n; kpReset('m');
+    haptic(40); sound('step');
     flash(item.name, `${cur.vals[item.key].toFixed(2)} ${item.unit}`, `→ 次は ${activeItems()[n].name}`, 'step', 700);
     render();
     return;
@@ -864,7 +931,7 @@ $('ok').addEventListener('click', ()=>{
   S.nextNo += 1;
   resetCur();                                          // 次の個体の初期値＝この個体の値
   save();
-  haptic([60, 60, 60]);
+  haptic([60, 60, 60]); sound('ok');
   const multi = activeItems().length > 1;
   flash(`No.${rec.no} →`,
         multi ? valsText(values, '\n') : `${values[activeItems()[0].key].toFixed(2)} ${activeItems()[0].unit}`,
@@ -885,9 +952,9 @@ $('undo').addEventListener('click', ()=>{
   if (Object.keys(cur.done).length > 0 || cur.step > 0){
     const it = activeItems();
     const prev = cur.step > 0 ? cur.step - 1 : it.length - 1;
-    cur.step = prev;
+    cur.step = prev; kpReset('m');
     delete cur.done[it[prev].key];
-    haptic(30);
+    haptic(30); sound('back');
     render();
     return;
   }
@@ -905,7 +972,7 @@ $('undo').addEventListener('click', ()=>{
   resetCur();
   Object.assign(cur.vals, rec.values);             // 取り消した値から入れ直せる
   save();
-  haptic(200);
+  haptic(200); sound('undo');
   flash(`No.${rec.no}`, valsText(rec.values, '\n'), '記録を取り消しました', 'undo');
   render();
   setTimeout(sync, 250);
@@ -1232,7 +1299,8 @@ function renderEdit(){
   if (editVals[editKey] == null) editVals[editKey] = editRec.values[editKey] ?? prevValue(editKey);
   const v = round2(editVals[editKey]);
   $('eLab').textContent = item.name; $('eUnit').textContent = item.unit;
-  $('eVal').textContent = v.toFixed(2);
+  $('eVal').textContent = KP.e.typing ? KP.e.show : v.toFixed(2);
+  $('eVal').classList.toggle('typing', KP.e.typing);
   paintRuler($('eRuler'), v);
   const its = editItems();
   $('eSteps').classList.toggle('hidden', its.length <= 1);
@@ -1251,12 +1319,12 @@ function renderEdit(){
 }
 $('eSteps').addEventListener('click', e=>{
   const b = e.target.closest('button'); if (!b) return;
-  editKey = b.dataset.k; renderEdit();
+  editKey = b.dataset.k; kpReset('e'); renderEdit();
 });
 function openEdit(id, from, key){
   const rec = S.records.find(r=>r.id===id);
   if (!rec) return;
-  editRec = rec; editVals = {...rec.values}; editReturn = from || 'list';
+  editRec = rec; editVals = {...rec.values}; editReturn = from || 'list'; kpReset('e');
   editKey = (key && (rec.values[key] != null)) ? key : (ITEMS.find(i=>rec.values[i.key] != null) || ITEMS[0]).key;
   $('eNo').textContent = rec.no;
   $('eInfo').textContent = `${rec.ts} 記録｜${rec.species}` + (rec.editedAt ? `｜${rec.editedAt} 修正済` : '');
@@ -1285,7 +1353,7 @@ $('eSave').addEventListener('click', ()=>{
     S.pendingUpdates.push({id:rec.id, values:rec.values, origValues:rec.origValues, editedAt:rec.editedAt});
   }
   save();
-  haptic([60, 60, 60]);
+  haptic([60, 60, 60]); sound('ok');
   flash(`No.${rec.no}`, ch.map(i=>`${i.name} ${fmtV(i.key, rec.values[i.key])}`).join('\n'), '修正しました');
   leaveEdit();
   setTimeout(sync, 250);
@@ -1296,7 +1364,7 @@ $('eDel').addEventListener('click', ()=>{
   if (!confirm(`No.${rec.no}（${valsText(rec.values)}）を削除します。\n番号は詰めずに欠番になります。よろしい？`)) return;
   removeRecord(rec);
   save();
-  haptic(200);
+  haptic(200); sound('undo');
   flash(`No.${rec.no}`, valsText(rec.values, '\n'), '削除しました', 'undo');
   leaveEdit();
   setTimeout(sync, 250);
@@ -1340,6 +1408,83 @@ function applyTheme(){
 function setTheme(t){ S.settings.theme = t; save(); applyTheme(); if (current==='results') drawResults(); }
 $('themeBtn').addEventListener('click', ()=>setTheme(S.settings.theme === 'clear' ? 'normal' : 'clear'));
 $('themeBtn2').addEventListener('click', ()=>setTheme(S.settings.theme === 'clear' ? 'normal' : 'clear'));
+function applySound(){
+  document.querySelectorAll('#soundSeg button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.sound === (S.settings.sound || 'on'))));
+}
+$('soundSeg').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if (!b) return;
+  S.settings.sound = b.dataset.sound; save(); applySound();
+  if (b.dataset.sound === 'on') sound('ok');      // 試しに鳴らす
+});
+applySound();
+const KP_TARGET = {
+  m: { get: ()=>curVal(), set: v=>{ cur.vals[curItem().key] = v; }, draw: ()=>{ renderValue(); renderSteps(); } },
+  e: { get: ()=>editVals[editKey] ?? 0, set: v=>{ editVals[editKey] = v; }, draw: ()=>{ if (editRec) renderEdit(); } },
+};
+// 画面の数字キー：右から詰める（4・5・6・7 → 45.67）。小数点は打たない
+function kpPress(w, k){
+  const st = KP[w], t = KP_TARGET[w];
+  if (!st.typing){ st.orig = t.get(); st.buf = ''; }
+  let d = st.buf;
+  if (k === 'del') d = d.slice(0, -1);
+  else {
+    const add = (k === '00') ? '00' : k;
+    const next = (d + add).replace(/^0+/, '');
+    if (next.length > 5) return;            // 999.99 まで
+    d = (d === '' && /^0+$/.test(add)) ? '0' : (next || '0');
+  }
+  if (d === '0' && k === 'del') d = '';
+  st.buf = d; st.typing = d !== '';
+  const v = st.typing ? Math.min(MAX_VAL, parseInt(d, 10) / 100) : st.orig;
+  t.set(v);
+  st.show = v.toFixed(2);
+  sound('key');
+  t.draw();
+}
+// 外付けキーボード（Bluetooth ノギスなど）：送られてきた文字のとおり「45.67」と読む
+function kpType(w, k){
+  const st = KP[w], t = KP_TARGET[w];
+  if (!st.typing){ st.orig = t.get(); st.buf = ''; }
+  let b = st.buf;
+  if (k === 'del') b = b.slice(0, -1);
+  else if (k === '.'){ if (!b.includes('.')) b = (b || '0') + '.'; }
+  else {
+    const [ip, dp] = b.split('.');
+    if (dp !== undefined){ if (dp.length >= 2) return; }
+    else if ((ip || '').replace(/^0+/, '').length >= 3) return;
+    b = (b === '0') ? k : b + k;
+  }
+  st.buf = b; st.typing = b !== '';
+  t.set(st.typing ? Math.min(MAX_VAL, parseFloat(b) || 0) : st.orig);
+  st.show = b;
+  t.draw();
+}
+function bindKeypad(id, w){
+  $(id).addEventListener('click', e=>{ const b = e.target.closest('button'); if (b) kpPress(w, b.dataset.k); });
+}
+bindKeypad('keypad', 'm'); bindKeypad('eKeypad', 'e');
+// 外付けキーボード（将来の Bluetooth ノギスなど）からの入力も受け付ける
+document.addEventListener('keydown', e=>{
+  const w = current === 'measure' ? 'm' : current === 'edit' ? 'e' : null;
+  if (!w || e.target.closest('input,textarea,select')) return;
+  if (/^[0-9]$/.test(e.key)) kpType(w, e.key);
+  else if (e.key === '.' || e.key === ',') kpType(w, '.');
+  else if (e.key === 'Backspace') kpType(w, 'del');
+  else if (e.key === 'Enter' && w === 'm'){ e.preventDefault(); $('ok').click(); }
+  else return;
+  e.preventDefault();
+});
+function applyInputMode(){
+  const keys = S.settings.inputMode === 'keys';
+  ['pad','ePad'].forEach(id=>$(id).classList.toggle('hidden', keys));
+  ['keypad','eKeypad'].forEach(id=>$(id).classList.toggle('hidden', !keys));
+  document.querySelectorAll('#inputSeg button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.mode === (S.settings.inputMode || 'slide'))));
+}
+$('inputSeg').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if (!b) return;
+  S.settings.inputMode = b.dataset.mode; save(); applyInputMode();
+});
+applyInputMode();
 $('themeSeg').addEventListener('click', e=>{ const b = e.target.closest('button'); if (b) setTheme(b.dataset.theme); });
 applyTheme();
 
