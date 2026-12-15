@@ -65,6 +65,19 @@
   .steps button.done::after{content:" ✓"}
   .steps button.now{background:var(--green);color:var(--paper);border-color:var(--green)}
   .steps button.miss{color:#8a7a5a;border-color:#8a7a5a;border-style:dashed}
+  /* 標識モニタリング */
+  .hist{font-size:15px;font-weight:700;line-height:1.35;margin-top:6px;color:var(--sub)}
+  .hist .grow{color:var(--green);font-weight:900}
+  .hist.warn,.hist .warn{color:var(--err);font-weight:900}
+  .choice{flex:1 1 auto;min-height:24vh;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .choice button{border:2px solid var(--ink);border-radius:16px;background:var(--paper);color:var(--ink);font-size:min(8vw,32px);
+    font-weight:900;box-shadow:3px 3px 0 var(--shadow)}
+  .choice button[aria-pressed="true"]{background:var(--green);color:var(--paper);border-color:var(--green-d)}
+  .choice button[data-st="死殻"][aria-pressed="true"]{background:#5b4b2f;border-color:#3a2f1c}
+  #histStatus{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+  #histStatus button{display:flex;align-items:center;gap:4px;padding:6px 10px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);font-size:15px}
+  body.clear .hist{color:#000;font-size:16px}
+  body.clear .choice button{border-width:3px;box-shadow:0 4px 0 #000}
 
   .valRow{display:flex;align-items:baseline;justify-content:center;gap:10px;line-height:1;
     background:var(--ink);color:var(--paper);border-radius:18px;padding:8px 6px 12px}
@@ -174,7 +187,7 @@
   #resumeBox .big{font-size:18px}
   .btn.end{border-color:var(--err);color:var(--err)}
   .closedTag{display:flex;align-items:center;gap:8px;font-size:18px;color:var(--err);margin-bottom:4px}
-  #edit.locked .pad,#edit.locked .keypad,#edit.locked .bottom{display:none!important}
+  #edit.locked .pad,#edit.locked .keypad,#edit.locked .choice,#edit.locked .bottom{display:none!important}
   #eLocked{display:none;align-items:center;justify-content:center;gap:8px;flex:1;font-size:18px;color:var(--err);text-align:center;padding:12px}
   #edit.locked #eLocked{display:flex}
 
@@ -278,8 +291,9 @@
   </div>
   <div class="page card">
     <div id="meta">—</div>
-    <div class="noRow"><span class="lab">No.</span><span id="no" class="num">1</span></div>
+    <div class="noRow"><span class="lab" id="noLab">No.</span><span id="no" class="num">1</span></div>
     <div id="steps" class="steps"></div>
+    <div id="histLine" class="hist hidden"></div>
   </div>
   <div class="valRow"><span id="valLab" class="vlab">殻長</span><span id="val" class="num">50.00</span><span id="unit" class="unit">mm</span></div>
 
@@ -289,6 +303,7 @@
     <div id="mode" class="mode">左右にスライド</div>
   </div>
   <div id="keypad" class="keypad hidden" role="group" aria-label="数字キー"><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="00">00</button><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="1文字消す"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:30px;height:30px"><path d="M21 5H9l-6 7 6 7h12z"></path><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"></path></svg></button></div>
+  <div id="statusPanel" class="choice hidden" role="group" aria-label="生死"><button type="button" data-st="生" aria-pressed="true">生きている</button><button type="button" data-st="死殻" aria-pressed="false">死殻</button></div>
 
   <div id="lastLine"></div>
   <div class="bottom">
@@ -326,6 +341,13 @@
 
   <label for="cNote">備考 <span class="opt">（任意・自由記述）</span></label>
   <textarea id="cNote" placeholder="天候、水温、採集方法、気づいたことなど"></textarea>
+
+  <label>記録のしかた</label>
+  <div class="seg" id="modeSeg">
+    <button type="button" data-mode="seq" aria-pressed="true">通し番号</button>
+    <button type="button" data-mode="tag" aria-pressed="false">標識（モニタリング）</button>
+  </div>
+  <div id="histStatus" class="note hidden"><span id="histInfo"></span><button type="button" id="histRefresh"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 4v7h-7"></path></svg>履歴を更新</button></div>
 
   <label>今回の測定項目（入力する順番）</label>
   <div id="itemSel" class="itemSel"></div>
@@ -439,6 +461,7 @@
   <div id="eInfo">—</div>
   <div class="noRow"><span class="lab">No.</span><span id="eNo" class="num">1</span></div>
   <div id="eSteps" class="steps"></div>
+  <div id="eHist" class="hist hidden"></div>
   <div class="valRow"><span id="eLab" class="vlab">殻長</span><span id="eVal" class="num">50.00</span><span id="eUnit" class="unit">mm</span></div>
   <div id="eOrig"></div>
   <div id="eLocked"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>終了した調査の記録なので、修正・削除はできません</div>
@@ -448,6 +471,7 @@
     <div id="eMode" class="mode">左右にスライド</div>
   </div>
   <div id="eKeypad" class="keypad hidden" role="group" aria-label="数字キー"><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="00">00</button><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="1文字消す"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="width:30px;height:30px"><path d="M21 5H9l-6 7 6 7h12z"></path><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"></path></svg></button></div>
+  <div id="eStatusPanel" class="choice hidden" role="group" aria-label="生死"><button type="button" data-st="生" aria-pressed="true">生きている</button><button type="button" data-st="死殻" aria-pressed="false">死殻</button></div>
   <div class="bottom">
     <button id="eDel">この記録<br>を削除</button>
     <button id="eSave">この値に修正</button>
@@ -462,7 +486,7 @@
    設定値
    ============================================================ */
 const APP_NAME = 'デジタル野帳';
-const APP_VERSION = '0.16（第一弾 試運転版）';
+const APP_VERSION = '0.20（数字キーは0.00から）';
 const LS_KEY = 'shellLength.v1';          // 旧版と同じ保存場所（記録を引き継ぐ）
 const MIN_VAL = 0, MAX_VAL = 999.99;
 // 測定項目。def は最初の1個体の初期値。並び順＝入力順
@@ -498,10 +522,10 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;',
 
 function defaultState(){
   return {
-    settings:{surveyDate:todayStr(), site:'', species:'', measurer:'', operator:'', note:'', items:['length'], theme:'normal', inputMode:'slide',
+    settings:{surveyDate:todayStr(), site:'', species:'', measurer:'', operator:'', note:'', items:['length'], mode:'seq', theme:'normal', inputMode:'slide',
               key:'', url:'', sens:'1'},
     history:{site:[], species:[], measurer:[], operator:[]},
-    session:uuid(), nextNo:1, records:[], pendingDeletes:[], pendingUpdates:[], closed:{}, authError:false, lastSync:0
+    session:uuid(), nextNo:1, records:[], pendingDeletes:[], pendingUpdates:[], closed:{}, tagHist:null, authError:false, lastSync:0
   };
 }
 function load(){
@@ -545,6 +569,102 @@ function curRecords(){ return S.records.filter(r=>r.session===S.session); }
 function isClosed(session){ return !!(S.closed && S.closed[session || S.session]); }
 function lastRecord(){ const c = curRecords(); return c[c.length-1]; }
 function activeItems(){ return ITEMS.filter(i=>S.settings.items.includes(i.key)); }
+/* ---- 標識モニタリング ----
+   測定の流れ：標識番号 → 生死 → 測定項目（殻長 → 殻高 → 殻幅 → 重さ）。前回の値は受け口の履歴と端末内の記録から引く */
+const TAG_STEP = {key:'tag', name:'標識', unit:'番', kind:'tag'};
+const STATUS_STEP = {key:'status', name:'生死', unit:'', kind:'status'};
+const STEP_DEF = {tag:TAG_STEP, status:STATUS_STEP};
+const defOf = k => STEP_DEF[k] || ITEM[k];
+function isTagMode(){ return S.settings.mode === 'tag'; }
+function steps(){ return isTagMode() ? [TAG_STEP, STATUS_STEP, ...activeItems()] : activeItems(); }
+// 標識番号をそろえる：先頭の0は外す。読めない桁は「?」のまま残す。「?」だけなら空（＝不明）
+const normTag = v => {
+  const s = String(v ?? '').replace(/？/g, '?').replace(/[^0-9?]/g, '');
+  if (!s || /^\?+$/.test(s)) return '';
+  return s.includes('?') ? s : String(parseInt(s, 10));
+};
+const tagStateOf = t => !t ? '不明' : t.includes('?') ? '一部不明' : '読める';
+function tagLabel(r){
+  if (r.tagState === '不明' || (r.tag === '' && r.tagState)) return '標識 不明';
+  if (!r.tag) return '';
+  return `標識 ${r.tag}` + (r.tagState === '一部不明' || String(r.tag).includes('?') ? '（一部不明）' : '');
+}
+// 読めない桁がある番号に当てはまる標識（履歴と端末内の記録から）
+function tagCandidates(pattern){
+  const re = new RegExp('^' + pattern.replace(/\?/g, '[0-9]') + '$');
+  const keys = new Set(Object.keys((S.tagHist && S.tagHist.tags) || {}));
+  S.records.forEach(r=>{ if (r.tag && !String(r.tag).includes('?') && r.session !== S.session) keys.add(r.tag); });
+  return [...keys].filter(k=>re.test(k)).sort((a,b)=>Number(a)-Number(b));
+}
+// 記録を1行の文字にする（標識・生死・測定値）
+function recText(r, sep=' / '){
+  return [tagLabel(r), r.status || '', valsText(r.values, sep)].filter(Boolean).join(sep);
+}
+// 標識の過去の記録（新しい順）。その調査（session）の記録と、調査日より後の記録は除く
+function tagPrev(tag, session = S.session, date = S.settings.surveyDate){
+  tag = normTag(tag); if (!tag) return [];
+  const mine = new Set(S.records.filter(r=>r.session === session).map(r=>r.id));
+  const out = [], seen = new Set();
+  S.records.filter(r=>r.tag === tag && r.session !== session).forEach(r=>{
+    out.push({d:r.surveyDate, len:r.values.length ?? '', st:r.status || '', site:r.site, sp:r.species, id:r.id, src:'app'}); seen.add(r.id);
+  });
+  ((S.tagHist && S.tagHist.tags && S.tagHist.tags[tag]) || []).forEach(e=>{
+    if (e.id && (seen.has(e.id) || mine.has(e.id))) return;
+    out.push(e); if (e.id) seen.add(e.id);
+  });
+  return out.filter(e=>!date || !e.d || e.d <= date).sort((a,b)=> a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
+}
+// 前回との比較の文（測定画面・修正画面で共用）
+function histHtml(tag, len, session, date, unknown){
+  if (unknown) return '<b>標識番号：不明</b>（前回の記録は出せません）';
+  if (!normTag(tag)) return S.tagHist ? '標識番号を入れると前回の記録が出ます（読めない桁は「？」、まったく読めなければ空のまま決定）'
+    : '<span class="warn">※標識の履歴をまだ読み込めていません（電波のある所で更新）</span>';
+  if (normTag(tag).includes('?')){
+    const cands = tagCandidates(normTag(tag));
+    if (!cands.length) return `標識 ${esc(normTag(tag))}（一部不明）：当てはまる番号は履歴にありません`;
+    const show = cands.slice(0, 6).map(k=>{
+      const p = tagPrev(k, session, date)[0];
+      return `${esc(k)}${p && p.len !== '' && p.len != null ? '（' + Number(p.len).toFixed(1) + '）' : ''}`;
+    }).join('、');
+    return `標識 ${esc(normTag(tag))}（一部不明）：候補 ${show}${cands.length > 6 ? ` ほか${cands.length - 6}件` : ''}`;
+  }
+  const list = tagPrev(tag, session, date);
+  if (!list.length) return `標識 ${esc(normTag(tag))}：<b>はじめての番号</b>（新規標識）`;
+  const p = list[0], parts = [];
+  parts.push(`前回 ${esc(p.d)}　殻長 ${p.len !== '' && p.len != null ? Number(p.len).toFixed(2) + 'mm' : '—'}　${esc(p.st || '')}`);
+  parts.push(`（これまで ${list.length}回${p.src === 'past' ? '・過去データ' : ''}）`);
+  let line = parts.join('');
+  if (p.st === '死殻') line += '<br><span class="warn">前回は死殻の記録です。番号を確認してね</span>';
+  if (p.site && S.settings.site && p.site !== S.settings.site) line += `<br><span class="warn">前回の調査地は「${esc(p.site)}」</span>`;
+  if (len != null && p.len !== '' && p.len != null){
+    const d = round2(len - Number(p.len));
+    line += d < -0.5
+      ? `<br><span class="warn">前回より ${Math.abs(d).toFixed(2)}mm 小さい：番号か測定を確認</span>`
+      : `<br><span class="grow">成長 ${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}mm</span>`;
+  }
+  return line;
+}
+let histFetching = false, histFetchedAt = 0;
+async function fetchHistory(force){
+  const s = S.settings;
+  if (histFetching || !s.url || !s.key || (!navigator.onLine && !force)) return false;
+  histFetching = true; renderHistStatus();
+  try{
+    const j = await postJSON(s.url, {key:s.key, action:'history'});
+    if (j && j.ok && j.tags){ S.tagHist = {at:nowStr(), tags:j.tags, count:j.count || Object.keys(j.tags).length}; histFetchedAt = Date.now(); save(); return true; }
+    if (j && j.error === 'auth'){ S.authError = true; save(); }
+    return false;
+  }catch(e){ return false; }
+  finally{ histFetching = false; render(); renderHistStatus(); }
+}
+function renderHistStatus(){
+  const box = $('histStatus'); if (!box) return;
+  box.classList.toggle('hidden', selMode !== 'tag');
+  $('histInfo').textContent = histFetching ? '標識の履歴を読み込み中…'
+    : S.tagHist ? `標識の履歴：${S.tagHist.count}個体（${S.tagHist.at} 更新）`
+    : (!S.settings.url || !S.settings.key) ? '標識の履歴：送信先と合言葉を設定すると読み込めます'
+    : '標識の履歴：まだ読み込んでいません';
+}
 // その項目の初期値＝直前にその項目を測った個体の値（なければ既定値）
 function prevValue(key){
   const c = curRecords();
@@ -566,13 +686,17 @@ function resetCur(){ cur = {step:0, vals:{}, done:{}}; kpReset('m'); }
 const KP = {m:{buf:'', show:'', typing:false, orig:0}, e:{buf:'', show:'', typing:false, orig:0}};
 function kpReset(w){ KP[w].buf = ''; KP[w].typing = false; }
 function curItem(){
-  const it = activeItems();
+  const it = steps();
   if (cur.step >= it.length) cur.step = 0;
   return it[cur.step];
 }
 function curVal(){
   const k = curItem().key;
-  if (cur.vals[k] == null) cur.vals[k] = prevValue(k);
+  if (k === 'tag') return cur.vals.tag ?? '';
+  if (k === 'status'){ if (cur.vals.status == null) cur.vals.status = '生'; return cur.vals.status; }
+  // 数字キー入力では、新しい個体・項目は 0.00 から（前の個体の値が残って紛らわしいため）
+  // スライド入力では、前の個体の値から動かし始める
+  if (cur.vals[k] == null) cur.vals[k] = S.settings.inputMode === 'keys' ? 0 : prevValue(k);
   return cur.vals[k];
 }
 let lastError = '';
@@ -612,25 +736,62 @@ function paintRuler(el, v){
   const off = ((v*100) % 100 + 100) % 100;
   el.style.backgroundPosition = `${off}px bottom, ${off % 10}px bottom`;
 }
+function stepText(k, v){
+  if (k === 'tag') return v ? String(v) : (cur.vals.tagState === '不明' ? '不明' : '—');
+  return k === 'status' ? String(v || '—') : Number(v).toFixed(2);
+}
 function renderSteps(){
-  const it = activeItems();
+  const it = steps();
   document.body.classList.toggle('multi', it.length > 1);
   $('steps').classList.toggle('hidden', it.length <= 1);
   $('steps').innerHTML = it.map((x,i)=>{
     const cls = i===cur.step ? 'now' : cur.done[x.key] ? 'done' : '';
-    const v = cur.done[x.key] ? cur.vals[x.key].toFixed(2) : (i===cur.step ? '入力中' : '—');
+    const v = cur.done[x.key] ? stepText(x.key, cur.vals[x.key]) : (i===cur.step ? '入力中' : '—');
     return `<button data-i="${i}" class="${cls}">${x.name}<span class="sv num">${v}</span></button>`;
   }).join('');
   const nextIdx = nextStep();
   $('okSub').textContent = it.length <= 1 ? '' : (nextIdx < 0 ? '→ この個体を記録' : `→ 次は${it[nextIdx].name}`);
 }
+// 入力の場所を切り替える：標識＝数字キー、生死＝2択、測定値＝スライドか数字キー
+function panelFor(item){ return item.kind === 'tag' ? 'keys' : item.kind === 'status' ? 'status' : (S.settings.inputMode === 'keys' ? 'keys' : 'slide'); }
+function setTagKey(id, isTag){
+  const b = document.querySelector(`#${id} button[data-k="00"], #${id} button[data-k="?"]`);
+  if (!b) return;
+  b.dataset.k = isTag ? '?' : '00'; b.textContent = isTag ? '？' : '00';
+  b.setAttribute('aria-label', isTag ? '読めない桁' : '00');
+}
+function showPanel(ids, which){
+  $(ids[0]).classList.toggle('hidden', which !== 'slide');
+  $(ids[1]).classList.toggle('hidden', which !== 'keys');
+  $(ids[2]).classList.toggle('hidden', which !== 'status');
+}
 function renderValue(){
-  const item = curItem(), v = round2(curVal());
+  const item = curItem();
+  showPanel(['pad','keypad','statusPanel'], panelFor(item));
+  setTagKey('keypad', item.kind === 'tag');
   $('valLab').textContent = item.name;
   $('unit').textContent = item.unit;
-  $('val').textContent = KP.m.typing ? KP.m.show : v.toFixed(2);
+  if (item.kind === 'tag'){
+    $('val').textContent = KP.m.typing ? KP.m.show : (cur.vals.tag || (cur.done.tag && cur.vals.tagState === '不明' ? '不明' : '—'));
+  } else if (item.kind === 'status'){
+    $('val').textContent = curVal();
+    document.querySelectorAll('#statusPanel button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.st === cur.vals.status)));
+  } else {
+    const v = round2(curVal());
+    $('val').textContent = KP.m.typing ? KP.m.show : v.toFixed(2);
+    paintRuler($('ruler'), v);
+  }
   $('val').classList.toggle('typing', KP.m.typing);
-  paintRuler($('ruler'), v);
+  // 標識モニタリング：番号と前回の記録
+  const tm = isTagMode();
+  $('noLab').textContent = tm ? '標識' : 'No.';
+  $('no').textContent = tm ? (item.kind === 'tag' && KP.m.typing ? KP.m.show : (cur.vals.tag || (cur.done.tag && cur.vals.tagState === '不明' ? '不明' : '—'))) : S.nextNo;
+  $('histLine').classList.toggle('hidden', !tm);
+  if (tm){
+    const t = item.kind === 'tag' ? (KP.m.typing ? KP.m.show : cur.vals.tag) : cur.vals.tag;
+    const len = item.key === 'length' ? round2(curVal()) : (cur.done.length ? cur.vals.length : null);
+    $('histLine').innerHTML = histHtml(t, len, undefined, undefined, item.kind !== 'tag' && cur.vals.tagState === '不明');
+  }
 }
 function syncText(){
   const s = S.settings, n = unsentCount();
@@ -649,7 +810,7 @@ function commonLine(){
   const s = S.settings;
   return [s.surveyDate, s.site || '調査地未設定', s.species || '種名未設定',
     s.measurer && '測定:'+s.measurer, s.operator && '入力:'+s.operator,
-    activeItems().map(i=>i.name).join('・'),
+    (isTagMode() ? '標識｜' : '') + activeItems().map(i=>i.name).join('・'),
     s.note && '備考:' + (s.note.replace(/\s+/g,' ').length > 12 ? s.note.replace(/\s+/g,' ').slice(0,12)+'…' : s.note.replace(/\s+/g,' '))
   ].filter(Boolean).join('｜');
 }
@@ -663,11 +824,10 @@ function renderUndo(){
 }
 function render(){
   const cr = curRecords();
-  $('no').textContent = S.nextNo;
   $('count').textContent = `記録 ${cr.length}件`;
   $('meta').textContent = commonLine();
   const lr = lastRecord();
-  $('lastLine').textContent = lr ? `直前：No.${lr.no} → ${valsText(lr.values)}` : '';
+  $('lastLine').textContent = lr ? `直前：No.${lr.no} → ${recText(lr)}` : '';
   renderSteps();
   renderValue();
   renderUndo();
@@ -687,7 +847,17 @@ $('steps').addEventListener('click', e=>{
    共通事項画面
    ============================================================ */
 const C = {surveyDate:'cDate', site:'cSite', species:'cSpecies', measurer:'cMeasurer', operator:'cOperator', note:'cNote'};
-let selItems = [];
+let selItems = [], selMode = 'seq';
+function renderModeSel(){
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.mode === selMode)));
+  renderHistStatus();
+}
+$('modeSeg').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if (!b) return;
+  selMode = b.dataset.mode; renderModeSel();
+  if (selMode === 'tag' && !S.tagHist) fetchHistory();
+});
+$('histRefresh').addEventListener('click', ()=>fetchHistory(true));
 function commonReady(){
   const s = S.settings;
   return !!(s.surveyDate && s.site && s.species && s.measurer && s.operator && s.items.length);
@@ -730,7 +900,7 @@ function renderStartStatus(){
   $('listBtn2').lastChild.textContent = closed ? '記録の確認（見るだけ）' : '記録の確認・修正';
   if (has) $('resumeInfo').textContent = closed
     ? `${cr.length}件（No.1〜${lr.no}）／終了 ${S.closed[S.session]}`
-    : `測定途中の記録があります：${cr.length}件（次は No.${S.nextNo}／直前 ${valsText(lr.values)}）`;
+    : `測定途中の記録があります：${cr.length}件（次は No.${S.nextNo}／直前 ${recText(lr)}）`;
   const [, txt] = syncText();
   $('startSend').textContent = (!S.settings.url || !S.settings.key)
     ? '※送信先と合言葉が未設定です（右上の歯車から）。未設定でも記録は端末に保存されます。'
@@ -740,10 +910,10 @@ let startDraft = null;   // 共通事項画面で入力途中のまま⚙へ行�
 function openStart(msg){
   if (startDraft){
     for (const k in C) $(C[k]).value = startDraft[k];
-    selItems = startDraft.items; startDraft = null;
+    selItems = startDraft.items; selMode = startDraft.mode || 'seq'; startDraft = null;
   } else {
     for (const k in C) $(C[k]).value = S.settings[k] || '';
-    selItems = S.settings.items.slice();
+    selItems = S.settings.items.slice(); selMode = S.settings.mode || 'seq';
     // 測定途中でなければ、新しい調査に備えて今日の日付を入れておく
     if (!$('cDate').value || !curRecords().length) $('cDate').value = todayStr();
   }
@@ -751,6 +921,8 @@ function openStart(msg){
   show('start');
   renderChips();
   renderItemSel();
+  renderModeSel();
+  if (selMode === 'tag' && (!S.tagHist || Date.now() - histFetchedAt > 30*60*1000)) fetchHistory();
 }
 function setStartMsg(t, color){ const m=$('startMsg'); m.textContent=t; m.style.color=color||'var(--err)'; }
 document.querySelectorAll('#start input[type=text]').forEach(i=>i.addEventListener('input', renderChips));
@@ -763,6 +935,7 @@ function readCommon(){
   }
   if (!selItems.length){ setStartMsg('測定項目を1つ以上選んでね'); return null; }
   v.items = selItems.slice();
+  v.mode = selMode;
   return v;
 }
 function remember(v){
@@ -786,6 +959,7 @@ function begin(v, fresh){
   show('measure');
   requestWakeLock();
   sync();
+  if (isTagMode()) fetchHistory();
 }
 $('beginBtn').addEventListener('click', ()=>{ const v = readCommon(); if (v) begin(v, true); });
 $('resumeBtn').addEventListener('click', ()=>{ if (isClosed()) return; const v = readCommon(); if (v) begin(v, false); });
@@ -812,7 +986,7 @@ function endSurvey(){
 $('endBtn').addEventListener('click', ()=>{ readSettings(); endSurvey(); });
 $('endBtn2').addEventListener('click', endSurvey);
 $('startGear').addEventListener('click', ()=>{
-  startDraft = {items:selItems.slice()}; for (const k in C) startDraft[k] = $(C[k]).value;
+  startDraft = {items:selItems.slice(), mode:selMode}; for (const k in C) startDraft[k] = $(C[k]).value;
   openSettings('start');
 });
 
@@ -883,7 +1057,7 @@ function flash(l1, l2, l3, kind, ms){
 }
 // まだ決定していない次の項目（なければ -1）
 function nextStep(){
-  const it = activeItems();
+  const it = steps();
   for (let d=1; d<=it.length; d++){
     const i = (cur.step + d) % it.length;
     if (!cur.done[it[i].key] && i !== cur.step) return i;
@@ -897,7 +1071,28 @@ $('ok').addEventListener('click', ()=>{
   if (isClosed()){ openStart('この調査は終了しています'); return; }
   okLock = true; setTimeout(()=>okLock=false, 600);   // 二度押し防止
   const item = curItem();
-  cur.vals[item.key] = round2(curVal());
+  let stepShow;
+  if (item.kind === 'tag'){
+    const raw = String(KP.m.typing ? KP.m.buf : (cur.vals.tag || ''));
+    const t = normTag(raw);
+    if (!t && !raw.includes('?') && !confirm('標識番号が読めない（不明）として記録する？')){ okLock = false; return; }
+    const state = tagStateOf(t);
+    if (state === '読める'){
+      const dup = curRecords().find(r=>r.tag === t);
+      if (dup && !confirm(`標識 ${t} はこの調査でもう記録しています（No.${dup.no}：${recText(dup)}）。\nもう一度記録する？`)){ okLock = false; return; }
+    }
+    cur.vals.tag = t; cur.vals.tagState = state;
+    const pv = state === '読める' ? tagPrev(t)[0] : null;
+    stepShow = state === '不明' ? ['標識', '不明'] : state === '一部不明' ? [`標識 ${t}`, '一部不明']
+      : [`標識 ${t}`, pv ? `前回 ${pv.d}${pv.len !== '' && pv.len != null ? '　' + Number(pv.len).toFixed(2) + 'mm' : ''}` : 'はじめての番号'];
+  } else if (item.kind === 'status'){
+    cur.vals.status = curVal();
+    stepShow = ['生死', cur.vals.status];
+  } else {
+    if (round2(curVal()) <= 0){ okLock = false; flash(item.name, '0.00', '値を入れてから決定してね', 'step', 1200); return; }
+    cur.vals[item.key] = round2(curVal());
+    stepShow = [item.name, `${cur.vals[item.key].toFixed(2)} ${item.unit}`];
+  }
   kpReset('m');
   cur.done[item.key] = true;
   disarmUndo();
@@ -906,7 +1101,7 @@ $('ok').addEventListener('click', ()=>{
     // 次の項目へ
     cur.step = n; kpReset('m');
     haptic(40);
-    flash(item.name, `${cur.vals[item.key].toFixed(2)} ${item.unit}`, `→ 次は ${activeItems()[n].name}`, 'step', 700);
+    flash(stepShow[0], stepShow[1], `→ 次は ${steps()[n].name}`, 'step', item.kind === 'tag' ? 1100 : 700);
     render();
     return;
   }
@@ -915,19 +1110,24 @@ $('ok').addEventListener('click', ()=>{
   activeItems().forEach(i=>{ values[i.key] = round2(cur.vals[i.key]); });
   const rec = {id:uuid(), session:S.session, ts:nowStr(), surveyDate:s.surveyDate, site:s.site, species:s.species,
                measurer:s.measurer, operator:s.operator, note:s.note || '', no:S.nextNo, values, sent:false};
+  if (isTagMode()){ rec.tag = cur.vals.tag || ''; rec.tagState = cur.vals.tagState || tagStateOf(rec.tag); rec.status = cur.vals.status || '生'; }
   S.records.push(rec);
   S.nextNo += 1;
-  resetCur();                                          // 次の個体の初期値＝この個体の値
+  resetCur();                                          // 次の個体：数字キーは 0.00、スライドはこの個体の値から
   save();
   haptic([60, 60, 60]);
-  const multi = activeItems().length > 1;
+  const multi = steps().length > 1;
   flash(`No.${rec.no} →`,
-        multi ? valsText(values, '\n') : `${values[activeItems()[0].key].toFixed(2)} ${activeItems()[0].unit}`,
+        multi ? recText(rec, '\n') : `${values[activeItems()[0].key].toFixed(2)} ${activeItems()[0].unit}`,
         '記録しました');
   render();
   setTimeout(sync, 250);
 });
 
+$('statusPanel').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if (!b) return;
+  cur.vals.status = b.dataset.st; render();
+});
 let undoTimer = 0;
 function disarmUndo(){
   clearTimeout(undoTimer);
@@ -938,7 +1138,7 @@ $('undo').addEventListener('click', ()=>{
   const u = $('undo');
   // 個体の途中なら、1つ前の項目に戻る
   if (Object.keys(cur.done).length > 0 || cur.step > 0){
-    const it = activeItems();
+    const it = steps();
     const prev = cur.step > 0 ? cur.step - 1 : it.length - 1;
     cur.step = prev; kpReset('m');
     delete cur.done[it[prev].key];
@@ -959,9 +1159,11 @@ $('undo').addEventListener('click', ()=>{
   S.nextNo = rec.no;
   resetCur();
   Object.assign(cur.vals, rec.values);             // 取り消した値から入れ直せる
+  if (rec.tag != null){ cur.vals.tag = rec.tag; cur.vals.tagState = rec.tagState; }
+  if (rec.status) cur.vals.status = rec.status;
   save();
   haptic(200);
-  flash(`No.${rec.no}`, valsText(rec.values, '\n'), '記録を取り消しました', 'undo');
+  flash(`No.${rec.no}`, recText(rec, '\n'), '記録を取り消しました', 'undo');
   render();
   setTimeout(sync, 250);
 });
@@ -1005,6 +1207,7 @@ async function sync(force){
       S.pendingUpdates = S.pendingUpdates.filter(u => !ups.some(x => x.id===u.id && x.editedAt===u.editedAt));
       S.authError = false; S.lastSync = Date.now(); lastError = '';
       again = unsentCount() > 0;
+      if (isTagMode() && Date.now() - histFetchedAt > 60*1000) setTimeout(()=>fetchHistory(), 500);
     } else if (j && j.error === 'auth'){
       S.authError = true; lastError = '合言葉が一致しません';
     } else {
@@ -1076,13 +1279,13 @@ $('sendBtn').addEventListener('click', async ()=>{
          unsentCount() ? 'var(--err)' : 'var(--ok)');
 });
 $('csvBtn').addEventListener('click', async ()=>{
-  const head = ['日時','調査日','調査地','種名','測定者名','入力者名','備考','個体番号',
+  const head = ['日時','調査日','調査地','種名','測定者名','入力者名','備考','個体番号','標識番号','標識の状態','生死',
                 ...ITEMS.map(i=>i.name+i.unit),'修正前の値','修正日時','記録ID','送信済み'];
   const q = v => { const t = String(v ?? ''); return /[",\n]/.test(t) ? `"${t.replace(/"/g,'""')}"` : t; };
   const lines = [head.join(',')].concat(S.records.map(r =>
-    [r.ts, r.surveyDate, r.site, r.species, r.measurer, r.operator || '', r.note || '', r.no,
+    [r.ts, r.surveyDate, r.site, r.species, r.measurer, r.operator || '', r.note || '', r.no, r.tag || '', r.tagState || '', r.status || '',
      ...ITEMS.map(i=> r.values[i.key] != null ? r.values[i.key].toFixed(2) : ''),
-     r.origValues ? valsText(r.origValues, ' ') : '', r.editedAt || '', r.id, r.sent?'済':'未'].map(q).join(',')));
+     r.origValues ? recText({tag:r.origValues.tag, status:r.origValues.status, values:r.origValues}, ' ') : '', r.editedAt || '', r.id, r.sent?'済':'未'].map(q).join(',')));
   const name = `デジタル野帳_${S.settings.surveyDate || todayStr()}.csv`;
   const blob = new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv'});
   const file = new File([blob], name, {type:'text/csv'});
@@ -1266,7 +1469,7 @@ function openList(from){
     const tags = [r.sent && !pendUp.has(r.id) ? '<span class="tag sent">送信済</span>' : '<span class="tag unsent">未送信</span>'];
     if (r.editedAt) tags.push('<span class="tag edited">修正済</span>');
     return `<li><button data-id="${r.id}"><span class="no num">No.${r.no}</span>` +
-      `<span class="vals num">${esc(valsText(r.values, '<br>')).replace(/&lt;br&gt;/g,'<br>')}</span>` +
+      `<span class="vals num">${esc(recText(r, '<br>')).replace(/&lt;br&gt;/g,'<br>')}</span>` +
       `<span class="tags">${tags.join('')}</span></button></li>`;
   }).join('') : '<li class="note">まだ記録がありません</li>';
   $('recList').querySelectorAll('button').forEach(b=>b.addEventListener('click', ()=>openEdit(b.dataset.id, 'list')));
@@ -1278,33 +1481,66 @@ $('listBack').addEventListener('click', ()=>{ if (listReturn === 'settings') ope
 
 let editRec = null, editVals = {}, editKey = 'length', editReturn = 'list';
 // 修正画面で選べる項目：その記録で測った項目＋今回の測定項目（測り忘れを後から足せる）
-function editItems(){ return ITEMS.filter(i=>editRec.values[i.key] != null || S.settings.items.includes(i.key)); }
-function editChanged(){
-  return ITEMS.filter(i=>editVals[i.key] != null && round2(editVals[i.key]) !== editRec.values[i.key]);
+function editItems(){
+  const nums = ITEMS.filter(i=>editRec.values[i.key] != null || S.settings.items.includes(i.key));
+  return editRec.tag != null ? [TAG_STEP, STATUS_STEP, ...nums] : nums;
 }
+function editChanged(){
+  const ch = ITEMS.filter(i=>editVals[i.key] != null && round2(editVals[i.key]) !== editRec.values[i.key]);
+  if (editRec.tag != null){
+    if (editVals.status && editVals.status !== editRec.status) ch.unshift(STATUS_STEP);
+    if (editVals.tagTouched && (normTag(editVals.tag) !== (editRec.tag || '') || tagStateOf(normTag(editVals.tag)) !== (editRec.tagState || tagStateOf(editRec.tag)))) ch.unshift(TAG_STEP);
+  }
+  return ch;
+}
+const editShow = (k, v) => v == null || v === '' ? '—' : (k === 'tag' || k === 'status') ? String(v) : Number(v).toFixed(2);
 function renderEdit(){
-  const item = ITEM[editKey];
-  if (editVals[editKey] == null) editVals[editKey] = editRec.values[editKey] ?? prevValue(editKey);
-  const v = round2(editVals[editKey]);
+  const item = defOf(editKey);
+  const kind = item.kind || 'num';
+  showPanel(['ePad','eKeypad','eStatusPanel'], panelFor(item));
+  setTagKey('eKeypad', kind === 'tag');
   $('eLab').textContent = item.name; $('eUnit').textContent = item.unit;
-  $('eVal').textContent = KP.e.typing ? KP.e.show : v.toFixed(2);
+  let v, curV = kind === 'num' ? editRec.values[editKey] : editRec[editKey];
+  if (kind === 'num'){
+    if (editVals[editKey] == null) editVals[editKey] = editRec.values[editKey] ?? prevValue(editKey);
+    v = round2(editVals[editKey]);
+    $('eVal').textContent = KP.e.typing ? KP.e.show : v.toFixed(2);
+    paintRuler($('eRuler'), v);
+  } else {
+    v = kind === 'tag' ? normTag(editVals.tag) : editVals.status;
+    $('eVal').textContent = KP.e.typing ? KP.e.show : (v || (kind === 'tag' ? '不明' : '—'));
+    if (kind === 'status') document.querySelectorAll('#eStatusPanel button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.st === editVals.status)));
+  }
   $('eVal').classList.toggle('typing', KP.e.typing);
-  paintRuler($('eRuler'), v);
   const its = editItems();
   $('eSteps').classList.toggle('hidden', its.length <= 1);
   $('eSteps').innerHTML = its.map(i=>{
-    const has = editVals[i.key] != null, now = i.key === editKey;
-    const changed = has && round2(editVals[i.key]) !== editRec.values[i.key];
-    const txt = has ? round2(editVals[i.key]).toFixed(2) + (changed ? '✎' : '') : '未測定';
-    return `<button data-k="${i.key}" class="${now?'now':''} ${has?'':'miss'}">${i.name}<span class="sv num">${txt}</span></button>`;
+    const k = i.key, isNum = !i.kind;
+    let val = isNum ? editVals[k] : (k === 'tag' ? normTag(editVals.tag) : editVals.status);
+    if (k === 'tag' && !val) val = '不明';
+    const has = val != null && val !== '', now = k === editKey;
+    const changed = has && (isNum ? round2(val) !== editRec.values[k] : k === 'tag' ? editChanged().some(x=>x.key === 'tag') : val !== editRec[k]);
+    const txt = has ? editShow(k, isNum ? round2(val) : val) + (changed ? '✎' : '') : '未測定';
+    return `<button data-k="${k}" class="${now?'now':''} ${has?'':'miss'}">${i.name}<span class="sv num">${esc(txt)}</span></button>`;
   }).join('');
   const orig = editRec.origValues && editRec.origValues[editKey];
-  const curV = editRec.values[editKey];
-  $('eOrig').textContent = (orig != null ? `記録時 ${orig.toFixed(2)}／` : '') +
-    (curV != null ? `現在 ${curV.toFixed(2)} ${item.unit}` : '未測定') +
-    (curV !== v ? `　→　${v.toFixed(2)} ${item.unit}` : '');
+  const unit = item.unit && kind === 'num' ? ' ' + item.unit : '';
+  $('eOrig').textContent = (orig != null && orig !== '' ? `記録時 ${editShow(editKey, orig)}／` : '') +
+    (curV != null && curV !== '' ? `現在 ${editShow(editKey, curV)}${unit}` : '未測定') +
+    (v !== curV && v != null && v !== '' ? `　→　${editShow(editKey, v)}${unit}` : '');
+  // 標識の記録なら前回との比較
+  $('eHist').classList.toggle('hidden', editRec.tag == null);
+  if (editRec.tag != null){
+    const et = editVals.tagTouched ? normTag(editVals.tag) : editRec.tag;
+    $('eHist').innerHTML = histHtml(et, editVals.length ?? editRec.values.length,
+      editRec.session, editRec.surveyDate, !et);
+  }
   $('eSave').disabled = editChanged().length === 0;
 }
+$('eStatusPanel').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if (!b || !editRec) return;
+  editVals.status = b.dataset.st; renderEdit();
+});
 $('eSteps').addEventListener('click', e=>{
   const b = e.target.closest('button'); if (!b) return;
   editKey = b.dataset.k; kpReset('e'); renderEdit();
@@ -1312,9 +1548,9 @@ $('eSteps').addEventListener('click', e=>{
 function openEdit(id, from, key){
   const rec = S.records.find(r=>r.id===id);
   if (!rec) return;
-  editRec = rec; editVals = {...rec.values}; editReturn = from || 'list'; kpReset('e');
+  editRec = rec; editVals = {...rec.values, tag: rec.tag, tagState: rec.tagState, status: rec.status}; editReturn = from || 'list'; kpReset('e');
   editKey = (key && (rec.values[key] != null)) ? key : (ITEMS.find(i=>rec.values[i.key] != null) || ITEMS[0]).key;
-  $('eNo').textContent = rec.no;
+  $('eNo').textContent = rec.no + (rec.tag != null && rec.tagState ? `（${tagLabel(rec)}）` : rec.tag ? `（標識 ${rec.tag}）` : '');
   $('eInfo').textContent = `${rec.ts} 記録｜${rec.species}` + (rec.editedAt ? `｜${rec.editedAt} 修正済` : '');
   $('edit').classList.toggle('locked', isClosed(rec.session));
   show('edit');
@@ -1331,31 +1567,41 @@ $('eSave').addEventListener('click', ()=>{
   if (!rec || isClosed(rec.session)) return;
   const ch = editChanged();
   if (!rec || !ch.length) return;
-  const lines = ch.map(i=>`${i.name}：${rec.values[i.key] != null ? rec.values[i.key].toFixed(2) : '未測定'} → ${round2(editVals[i.key]).toFixed(2)} ${i.unit}`);
+  const nw = i => i.kind === 'tag' ? normTag(editVals.tag) : i.kind === 'status' ? editVals.status : round2(editVals[i.key]);
+  const old = i => i.kind ? rec[i.key] : rec.values[i.key];
+  const showTag = (t) => t ? t + (t.includes('?') ? '（一部不明）' : '') : '不明';
+  const lines = ch.map(i=> i.kind === 'tag' ? `標識：${showTag(rec.tag)} → ${showTag(nw(i))}`
+    : `${i.name}：${old(i) != null && old(i) !== '' ? editShow(i.key, old(i)) : '未測定'} → ${editShow(i.key, nw(i))}${i.kind ? '' : ' ' + i.unit}`);
   if (!confirm(`No.${rec.no} を修正します。\n${lines.join('\n')}\nよろしい？`)) return;
-  if (!rec.origValues) rec.origValues = {...rec.values};     // 最初の値を残す
+  if (!rec.origValues){                                      // 最初の値を残す
+    rec.origValues = {...rec.values};
+    if (rec.tag != null){ rec.origValues.tag = rec.tag; rec.origValues.tagState = rec.tagState; rec.origValues.status = rec.status; }
+  }
   const nv = {...rec.values};
-  ch.forEach(i=>{ nv[i.key] = round2(editVals[i.key]); });
+  ch.forEach(i=>{ if (i.kind) rec[i.key] = nw(i); else nv[i.key] = nw(i); });
+  if (ch.some(i=>i.kind === 'tag')) rec.tagState = tagStateOf(rec.tag);
   rec.values = nv;
   rec.editedAt = nowStr();
   if (rec.sent || inFlight.has(rec.id)){
     S.pendingUpdates = S.pendingUpdates.filter(u=>u.id !== rec.id);
-    S.pendingUpdates.push({id:rec.id, values:rec.values, origValues:rec.origValues, editedAt:rec.editedAt});
+    const u = {id:rec.id, values:rec.values, origValues:rec.origValues, editedAt:rec.editedAt};
+    if (rec.tag != null){ u.tag = rec.tag; u.tagState = rec.tagState; u.status = rec.status; }
+    S.pendingUpdates.push(u);
   }
   save();
   haptic([60, 60, 60]);
-  flash(`No.${rec.no}`, ch.map(i=>`${i.name} ${fmtV(i.key, rec.values[i.key])}`).join('\n'), '修正しました');
+  flash(`No.${rec.no}`, ch.map(i=>`${i.name} ${i.kind === 'tag' ? showTag(nw(i)) : i.kind ? nw(i) : fmtV(i.key, rec.values[i.key])}`).join('\n'), '修正しました');
   leaveEdit();
   setTimeout(sync, 250);
 });
 $('eDel').addEventListener('click', ()=>{
   const rec = editRec;
   if (!rec || isClosed(rec.session)) return;
-  if (!confirm(`No.${rec.no}（${valsText(rec.values)}）を削除します。\n番号は詰めずに欠番になります。よろしい？`)) return;
+  if (!confirm(`No.${rec.no}（${recText(rec)}）を削除します。\n番号は詰めずに欠番になります。よろしい？`)) return;
   removeRecord(rec);
   save();
   haptic(200);
-  flash(`No.${rec.no}`, valsText(rec.values, '\n'), '削除しました', 'undo');
+  flash(`No.${rec.no}`, recText(rec, '\n'), '削除しました', 'undo');
   leaveEdit();
   setTimeout(sync, 250);
 });
@@ -1399,12 +1645,28 @@ function setTheme(t){ S.settings.theme = t; save(); applyTheme(); if (current===
 $('themeBtn').addEventListener('click', ()=>setTheme(S.settings.theme === 'clear' ? 'normal' : 'clear'));
 $('themeBtn2').addEventListener('click', ()=>setTheme(S.settings.theme === 'clear' ? 'normal' : 'clear'));
 const KP_TARGET = {
-  m: { get: ()=>curVal(), set: v=>{ cur.vals[curItem().key] = v; }, draw: ()=>{ renderValue(); renderSteps(); } },
-  e: { get: ()=>editVals[editKey] ?? 0, set: v=>{ editVals[editKey] = v; }, draw: ()=>{ if (editRec) renderEdit(); } },
+  m: { get: ()=>curVal(), set: v=>{ cur.vals[curItem().key] = v; }, draw: ()=>{ renderValue(); renderSteps(); }, kind: ()=>curItem().kind },
+  e: { get: ()=>editVals[editKey] ?? 0, set: v=>{ editVals[editKey] = v; }, draw: ()=>{ if (editRec) renderEdit(); }, kind: ()=>defOf(editKey).kind },
 };
+// 標識番号：左から普通に打つ（6桁まで）。全部消すと元の番号に戻る
+function kpTag(w, k){
+  const st = KP[w], t = KP_TARGET[w];
+  if (!st.typing){ st.orig = t.get(); st.buf = ''; }
+  let d = st.buf;
+  if (k === 'del') d = d.slice(0, -1);
+  else if (/^[0-9?]+$/.test(k)){ if ((d + k).length > 6) return; d = d + k; }
+  else return;
+  st.buf = d; st.typing = d !== '';
+  t.set(st.typing ? (normTag(d) || (d.includes('?') ? '' : d)) : st.orig);
+  st.show = st.typing ? d.replace(/\?/g, '？') : '';
+  if (w === 'e') editVals.tagTouched = true;
+  t.draw();
+}
 // 画面の数字キー：右から詰める（4・5・6・7 → 45.67）。小数点は打たない
 function kpPress(w, k){
   const st = KP[w], t = KP_TARGET[w];
+  if (t.kind() === 'tag') return kpTag(w, k);
+  if (t.kind() === 'status') return;
   if (!st.typing){ st.orig = t.get(); st.buf = ''; }
   let d = st.buf;
   if (k === 'del') d = d.slice(0, -1);
@@ -1425,6 +1687,8 @@ function kpPress(w, k){
 // 外付けキーボード（Bluetooth ノギスなど）：送られてきた文字のとおり「45.67」と読む
 function kpType(w, k){
   const st = KP[w], t = KP_TARGET[w];
+  if (t.kind() === 'tag') return kpTag(w, k);
+  if (t.kind() === 'status') return;
   if (!st.typing){ st.orig = t.get(); st.buf = ''; }
   let b = st.buf;
   if (k === 'del') b = b.slice(0, -1);
@@ -1449,6 +1713,7 @@ document.addEventListener('keydown', e=>{
   const w = current === 'measure' ? 'm' : current === 'edit' ? 'e' : null;
   if (!w || e.target.closest('input,textarea,select')) return;
   if (/^[0-9]$/.test(e.key)) kpType(w, e.key);
+  else if (e.key === '?' || e.key === '？') kpType(w, '?');
   else if (e.key === '.' || e.key === ',') kpType(w, '.');
   else if (e.key === 'Backspace') kpType(w, 'del');
   else if (e.key === 'Enter' && w === 'm'){ e.preventDefault(); $('ok').click(); }
@@ -1456,9 +1721,9 @@ document.addEventListener('keydown', e=>{
   e.preventDefault();
 });
 function applyInputMode(){
-  const keys = S.settings.inputMode === 'keys';
-  ['pad','ePad'].forEach(id=>$(id).classList.toggle('hidden', keys));
-  ['keypad','eKeypad'].forEach(id=>$(id).classList.toggle('hidden', !keys));
+  if (current === 'measure') renderValue();
+  if (current === 'edit' && editRec) renderEdit();
+  if (current !== 'measure' && current !== 'edit') showPanel(['pad','keypad','statusPanel'], S.settings.inputMode === 'keys' ? 'keys' : 'slide');
   document.querySelectorAll('#inputSeg button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.mode === (S.settings.inputMode || 'slide'))));
 }
 $('inputSeg').addEventListener('click', e=>{
