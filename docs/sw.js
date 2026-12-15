@@ -1,6 +1,8 @@
 // デジタル野帳 Service Worker：圏外でもアプリを開けるよう本体をキャッシュする
 // index.html などを更新したら CACHE の番号を上げる
-const CACHE = 'shell-length-v17';
+// ※ 同じ github.io に別のアプリ（ワナ記録など）も置くので、消すのは自分（shell-length-）のキャッシュだけ
+const PREFIX = 'shell-length-';
+const CACHE = PREFIX + 'v22';
 const ASSETS = [
   './',
   './index.html',
@@ -18,7 +20,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== CACHE + '-fonts').map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE && k !== CACHE + '-fonts').map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -40,6 +42,8 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (u.origin !== self.location.origin) return;
+  // 自分のフォルダの外（同じ github.io の別アプリ）には触らない
+  if (!u.pathname.startsWith(new URL('./', self.registration.scope).pathname)) return;
   e.respondWith(
     caches.open(CACHE).then(async cache => {
       const cached = await cache.match(req, { ignoreSearch: true });
