@@ -2,7 +2,7 @@
 // index.html などを更新したら CACHE の番号を上げる
 // ※ 同じ github.io に別のアプリ（ワナ記録など）も置くので、消すのは自分（shell-length-）のキャッシュだけ
 const PREFIX = 'shell-length-';
-const CACHE = PREFIX + 'v22';
+const CACHE = PREFIX + 'v25';
 const ASSETS = [
   './',
   './index.html',
